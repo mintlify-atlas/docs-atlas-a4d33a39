@@ -1,0 +1,194 @@
+---
+title: "Basic Animations"
+description: "Learn the fundamentals of creating smooth animations with Motion Svelte"
+---
+
+Basic animations in Motion Svelte are declarative and easy to set up. You define the target state and Motion Svelte handles the animation automatically.
+
+## Simple animation
+
+The most basic animation uses the `animate` prop to define the target values:
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+</script>
+
+<motion.div animate={{ x: 100 }}>
+  I will move 100px to the right!
+</motion.div>
+```
+
+The element smoothly animates from its initial position to 100 pixels to the right.
+
+## Initial state
+
+Set the starting point of your animation with the `initial` prop:
+
+```svelte
+<motion.div
+  initial={{ opacity: 0, y: 20 }}
+  animate={{ opacity: 1, y: 0 }}
+>
+  I fade in and slide up!
+</motion.div>
+```
+
+<Tip>
+  When `initial` is not provided, Motion Svelte uses the element's current state as the starting point.
+</Tip>
+
+## Multiple properties
+
+Animate multiple CSS properties simultaneously:
+
+```svelte
+<motion.div
+  animate={{
+    x: 100,
+    rotate: 180,
+    backgroundColor: "#ff0088",
+    scale: 1.5
+  }}
+  transition={{ duration: 0.5 }}
+>
+  Multiple animations at once!
+</motion.div>
+```
+
+## Transitions
+
+Control how your animations behave with the `transition` prop:
+
+### Duration-based
+
+```svelte
+<motion.div
+  animate={{ x: 100 }}
+  transition={{ duration: 0.8 }}
+>
+  Slow and steady
+</motion.div>
+```
+
+### Spring physics
+
+For natural, physics-based animations:
+
+```svelte
+<motion.div
+  animate={{ x: 100 }}
+  transition={{
+    type: "spring",
+    stiffness: 100,
+    damping: 10
+  }}
+>
+  Bouncy spring animation
+</motion.div>
+```
+
+<Note>
+  Spring animations feel more natural than duration-based animations and are great for interactive elements.
+</Note>
+
+## Rotation and scale
+
+Transform elements with rotation and scale:
+
+```svelte
+<motion.div
+  initial={{ scale: 0, rotate: 0 }}
+  animate={{ scale: 1, rotate: 360 }}
+  transition={{ duration: 0.6, ease: "easeInOut" }}
+>
+  🎯
+</motion.div>
+```
+
+## Complete example
+
+Here's a complete example combining multiple animation techniques:
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+
+  let isAnimated = $state(false);
+</script>
+
+<div>
+  <motion.div
+    initial={{ opacity: 0, scale: 0.8, y: 50 }}
+    animate={{
+      opacity: isAnimated ? 1 : 0,
+      scale: isAnimated ? 1 : 0.8,
+      y: isAnimated ? 0 : 50,
+      rotate: isAnimated ? 360 : 0
+    }}
+    transition={{
+      type: "spring",
+      stiffness: 260,
+      damping: 20
+    }}
+    style={{
+      width: 100,
+      height: 100,
+      background: "linear-gradient(45deg, #667eea 0%, #764ba2 100%)",
+      borderRadius: 16
+    }}
+  />
+
+  <button onclick={() => isAnimated = !isAnimated}>
+    {isAnimated ? "Reset" : "Animate"}
+  </button>
+</div>
+
+<style>
+  button {
+    margin-top: 20px;
+    padding: 10px 20px;
+    background: #667eea;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: #764ba2;
+  }
+</style>
+```
+
+## Animation properties
+
+Motion Svelte supports animating these CSS properties:
+
+- **Position**: `x`, `y`, `top`, `left`, `right`, `bottom`
+- **Size**: `width`, `height`, `scale`
+- **Rotation**: `rotate`, `rotateX`, `rotateY`, `rotateZ`
+- **Opacity**: `opacity`
+- **Colors**: `backgroundColor`, `color`, `borderColor`
+- **Border**: `borderRadius`, `borderWidth`
+
+<Warning>
+  Not all CSS properties can be animated. Stick to transform properties and opacity for best performance.
+</Warning>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Gestures" icon="hand-pointer" href="/concepts/gestures">
+    Add hover, tap, and drag interactions
+  </Card>
+  <Card title="Variants" icon="list" href="/concepts/variants">
+    Manage complex animation states
+  </Card>
+  <Card title="Transitions" icon="wave-pulse" href="/concepts/transitions">
+    Customize animation timing
+  </Card>
+  <Card title="Scroll animations" icon="arrows-up-down" href="/examples/scroll-animations">
+    Trigger animations on scroll
+  </Card>
+</CardGroup>

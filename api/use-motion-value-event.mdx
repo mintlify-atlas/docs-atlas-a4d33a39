@@ -1,0 +1,238 @@
+---
+title: "useMotionValueEvent"
+description: "Subscribe to MotionValue events with automatic cleanup"
+icon: "bell"
+---
+
+## Overview
+
+`useMotionValueEvent` provides a convenient way to listen to MotionValue events with automatic cleanup when the component unmounts. It's a Svelte-aware wrapper around the MotionValue event system.
+
+## Function Signature
+
+```typescript
+function useMotionValueEvent<V, EventName extends keyof MotionValueEventCallbacks<V>>(
+  value: MotionValue<V>,
+  event: EventName,
+  callback: MotionValueEventCallbacks<V>[EventName]
+): () => void
+```
+
+<ParamField path="value" type="MotionValue<V>" required>
+  The MotionValue to listen to
+</ParamField>
+
+<ParamField path="event" type="'change' | 'animationStart' | 'animationComplete' | 'animationCancel'" required>
+  The event name to subscribe to
+</ParamField>
+
+<ParamField path="callback" type="(latest: V) => void" required>
+  The callback function to run when the event fires
+</ParamField>
+
+## Return Value
+
+Returns an unsubscribe function that can be called to manually stop listening (though cleanup happens automatically).
+
+## Events
+
+### `change`
+
+Fires whenever the MotionValue's value changes.
+
+```svelte
+<script lang="ts">
+  import { useMotionValue, useMotionValueEvent } from "motion-sv";
+  
+  const x = useMotionValue(0);
+  
+  useMotionValueEvent(x, "change", (latest) => {
+    console.log("X changed to:", latest);
+  });
+</script>
+
+<motion.div drag="x" style={{ x }} />
+```
+
+### `animationStart`
+
+Fires when an animation starts on the MotionValue.
+
+```svelte
+<script lang="ts">
+  import { useMotionValue, useMotionValueEvent, animate } from "motion-sv";
+  
+  const opacity = useMotionValue(1);
+  
+  useMotionValueEvent(opacity, "animationStart", () => {
+    console.log("Opacity animation started");
+  });
+  
+  function fadeOut() {
+    animate(opacity, 0, { duration: 1 });
+  }
+</script>
+```
+
+### `animationComplete`
+
+Fires when an animation completes normally.
+
+```svelte
+<script lang="ts">
+  import { useMotionValue, useMotionValueEvent, animate } from "motion-sv";
+  
+  let $state(isAnimating = false);
+  const scale = useMotionValue(1);
+  
+  useMotionValueEvent(scale, "animationStart", () => {
+    isAnimating = true;
+  });
+  
+  useMotionValueEvent(scale, "animationComplete", () => {
+    isAnimating = false;
+  });
+</script>
+
+{#if isAnimating}
+  <div>Animating...</div>
+{/if}
+```
+
+### `animationCancel`
+
+Fires when an animation is interrupted or cancelled.
+
+```svelte
+<script lang="ts">
+  import { useMotionValue, useMotionValueEvent } from "motion-sv";
+  
+  const x = useMotionValue(0);
+  
+  useMotionValueEvent(x, "animationCancel", () => {
+    console.log("Animation was cancelled");
+  });
+</script>
+```
+
+## Examples
+
+### Tracking Velocity
+
+```svelte
+<script lang="ts">
+  import { motion, useMotionValue, useMotionValueEvent } from "motion-sv";
+  
+  const x = useMotionValue(0);
+  let velocity = $state(0);
+  let lastTime = Date.now();
+  let lastX = 0;
+  
+  useMotionValueEvent(x, "change", (latest) => {
+    const now = Date.now();
+    const dt = (now - lastTime) / 1000;
+    velocity = (latest - lastX) / dt;
+    lastTime = now;
+    lastX = latest;
+  });
+</script>
+
+<motion.div drag="x" style={{ x }}>
+  Velocity: {velocity.toFixed(2)} px/s
+</motion.div>
+```
+
+### Syncing to External State
+
+```svelte
+<script lang="ts">
+  import { useMotionValue, useMotionValueEvent } from "motion-sv";
+  
+  const scrollY = useMotionValue(0);
+  let scrollPercent = $state(0);
+  
+  useMotionValueEvent(scrollY, "change", (latest) => {
+    const maxScroll = document.body.scrollHeight - window.innerHeight;
+    scrollPercent = (latest / maxScroll) * 100;
+  });
+</script>
+
+<div>Scrolled {scrollPercent.toFixed(0)}%</div>
+```
+
+### Logging Animation Lifecycle
+
+```svelte
+<script lang="ts">
+  import { useMotionValue, useMotionValueEvent, animate } from "motion-sv";
+  
+  const x = useMotionValue(0);
+  const events = $state<string[]>([]);
+  
+  useMotionValueEvent(x, "animationStart", () => {
+    events.push("Animation started");
+  });
+  
+  useMotionValueEvent(x, "animationComplete", () => {
+    events.push("Animation completed");
+  });
+  
+  useMotionValueEvent(x, "animationCancel", () => {
+    events.push("Animation cancelled");
+  });
+  
+  function startAnimation() {
+    animate(x, 100, { duration: 1 });
+  }
+  
+  function cancelAnimation() {
+    x.stop();
+  }
+</script>
+
+<button onclick={startAnimation}>Animate</button>
+<button onclick={cancelAnimation}>Cancel</button>
+
+<ul>
+  {#each events as event}
+    <li>{event}</li>
+  {/each}
+</ul>
+```
+
+## Use Cases
+
+<CardGroup cols={2}>
+  <Card title="Debug animations" icon="bug">
+    Log animation lifecycle events
+  </Card>
+  <Card title="Sync state" icon="arrows-rotate">
+    Keep reactive state in sync with MotionValues
+  </Card>
+  <Card title="Analytics" icon="chart-line">
+    Track user interactions and animations
+  </Card>
+  <Card title="Side effects" icon="bolt">
+    Trigger actions when values change
+  </Card>
+</CardGroup>
+
+## Notes
+
+<Note>
+The subscription is automatically cleaned up when the component unmounts using Svelte's `$effect` cleanup.
+</Note>
+
+<Tip>
+For simple value tracking, consider using `useTransform` or `useComputed` instead, which provide a more declarative API.
+</Tip>
+
+<Warning>
+Avoid calling expensive operations in change events, as they fire on every value update. Use throttling or debouncing if needed.
+</Warning>
+
+## Related
+
+- [useMotionValue](/api/use-motion-value) - Create MotionValues
+- [useVelocity](/api/use-velocity) - Track velocity automatically
+- [useTransform](/api/use-transform) - Transform values declaratively

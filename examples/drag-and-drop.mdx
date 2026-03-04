@@ -1,0 +1,368 @@
+---
+title: "Drag and Drop"
+description: "Create draggable elements and implement drag-and-drop interactions"
+---
+
+Motion Svelte provides powerful drag functionality that works seamlessly across mouse and touch devices.
+
+## Basic drag
+
+Make any element draggable with the `drag` prop:
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+</script>
+
+<motion.div
+  drag
+  style={{
+    width: 100,
+    height: 100,
+    background: "#667eea",
+    borderRadius: 16,
+    cursor: "grab"
+  }}
+>
+  Drag me!
+</motion.div>
+```
+
+## Drag constraints
+
+Limit dragging to specific boundaries:
+
+```svelte
+<motion.div
+  drag
+  dragConstraints={{ top: 0, right: 0, bottom: 0, left: 0 }}
+  style={{
+    width: 100,
+    height: 100,
+    background: "#764ba2"
+  }}
+>
+  I snap back!
+</motion.div>
+```
+
+The element returns to its original position when released.
+
+## Drag along one axis
+
+Restrict dragging to horizontal or vertical only:
+
+```svelte
+<!-- Horizontal only -->
+<motion.div drag="x" style={{ background: "#ff0088" }}>
+  Drag horizontally
+</motion.div>
+
+<!-- Vertical only -->
+<motion.div drag="y" style={{ background: "#00d9ff" }}>
+  Drag vertically
+</motion.div>
+```
+
+## Drag direction locking
+
+Lock drag direction based on initial movement:
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+
+  let activeDirection = $state<"x" | "y" | null>(null);
+</script>
+
+<div class="container">
+  {#snippet Line(direction: "x" | "y", activeDirection: "x" | "y" | null)}
+    <motion.div
+      initial={false}
+      animate={{ opacity: activeDirection === direction ? 1 : 0.3 }}
+      transition={{ duration: 0.1 }}
+      style={{ rotate: direction === "y" ? 90 : 0 }}
+      class="line"
+    />
+  {/snippet}
+
+  {@render Line("x", activeDirection)}
+  {@render Line("y", activeDirection)}
+
+  <motion.div
+    drag
+    dragDirectionLock
+    onDirectionLock={(e) => (activeDirection = e)}
+    onDragEnd={() => (activeDirection = null)}
+    dragConstraints={{ top: 0, right: 0, bottom: 0, left: 0 }}
+    dragTransition={{ bounceStiffness: 500, bounceDamping: 15 }}
+    dragElastic={0.2}
+    whileDrag={{ cursor: "grabbing" }}
+    class="box"
+  />
+</div>
+
+<style>
+  .container {
+    width: 300px;
+    height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    background: #000;
+  }
+
+  .box {
+    width: 52px;
+    height: 52px;
+    border: 1px solid #f5f5f5;
+    position: absolute;
+    cursor: grab;
+  }
+
+  .line {
+    width: 300px;
+    height: 1px;
+    border-top: 1px dashed #f5f5f5;
+    position: absolute;
+  }
+</style>
+```
+
+<Note>
+  Direction locking helps create intuitive drag experiences, especially for scrollable content.
+</Note>
+
+## Drag elasticity
+
+Add resistance when dragging outside constraints:
+
+```svelte
+<motion.div
+  drag
+  dragConstraints={{ top: -50, right: 50, bottom: 50, left: -50 }}
+  dragElastic={0.2}
+  style={{
+    width: 80,
+    height: 80,
+    background: "#00d9ff",
+    borderRadius: "50%"
+  }}
+/>
+```
+
+The `dragElastic` value controls how much the element can be pulled beyond its constraints:
+- `0` = no elasticity (hard stop)
+- `1` = full elasticity (no resistance)
+- `0.2` = subtle resistance (recommended)
+
+## Drag transitions
+
+Customize the spring physics when dragging:
+
+```svelte
+<motion.div
+  drag
+  dragTransition={{
+    bounceStiffness: 600,
+    bounceDamping: 20
+  }}
+  whileDrag={{ scale: 1.1 }}
+  style={{
+    width: 100,
+    height: 100,
+    background: "#764ba2",
+    cursor: "grab"
+  }}
+/>
+```
+
+## Drag gestures
+
+Combine drag with gesture animations:
+
+```svelte
+<motion.div
+  drag
+  whileDrag={{
+    scale: 1.1,
+    cursor: "grabbing",
+    boxShadow: "0 10px 30px rgba(0,0,0,0.3)"
+  }}
+  whileHover={{ scale: 1.05 }}
+  dragConstraints={{ top: 0, right: 0, bottom: 0, left: 0 }}
+  dragElastic={0.1}
+  style={{
+    width: 100,
+    height: 100,
+    background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+    borderRadius: 20,
+    cursor: "grab"
+  }}
+/>
+```
+
+## Drag events
+
+Listen to drag lifecycle events:
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+
+  let isDragging = $state(false);
+  let position = $state({ x: 0, y: 0 });
+</script>
+
+<motion.div
+  drag
+  onDragStart={() => isDragging = true}
+  onDrag={(event, info) => {
+    position = { x: info.point.x, y: info.point.y };
+  }}
+  onDragEnd={() => isDragging = false}
+  style={{
+    width: 100,
+    height: 100,
+    background: isDragging ? "#ff0088" : "#667eea",
+    borderRadius: 16
+  }}
+/>
+
+<p>Position: {position.x.toFixed(0)}, {position.y.toFixed(0)}</p>
+<p>Dragging: {isDragging ? "Yes" : "No"}</p>
+```
+
+## Drag to transform
+
+Create advanced interactions by mapping drag position to transformations:
+
+```svelte
+<script lang="ts">
+  import { motion, useMotionValue, useTransform } from "motion-sv";
+
+  const x = useMotionValue(0);
+  const rotate = useTransform(x, [-200, 200], [-45, 45]);
+  const opacity = useTransform(x, [-200, -100, 0, 100, 200], [0, 1, 1, 1, 0]);
+</script>
+
+<motion.div
+  drag="x"
+  dragConstraints={{ left: -200, right: 200 }}
+  style={{
+    x,
+    rotate,
+    opacity,
+    width: 150,
+    height: 150,
+    background: "#00d9ff",
+    borderRadius: 20
+  }}
+/>
+```
+
+## Complete drag example
+
+A card that can be dragged and returns to position:
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+
+  const constraintsRef = { current: null };
+</script>
+
+<div class="drag-area" bind:this={constraintsRef.current}>
+  <motion.div
+    drag
+    dragConstraints={constraintsRef}
+    dragElastic={0.05}
+    dragTransition={{ bounceStiffness: 600, bounceDamping: 20 }}
+    whileDrag={{ 
+      scale: 1.1,
+      cursor: "grabbing",
+      boxShadow: "0 20px 50px rgba(0,0,0,0.3)"
+    }}
+    whileHover={{ 
+      scale: 1.05,
+      boxShadow: "0 10px 30px rgba(0,0,0,0.2)"
+    }}
+    class="card"
+  >
+    <h3>Drag me around!</h3>
+    <p>I'll bounce back when you let go</p>
+  </motion.div>
+</div>
+
+<style>
+  .drag-area {
+    width: 400px;
+    height: 400px;
+    background: #f5f5f5;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card {
+    width: 200px;
+    padding: 30px;
+    background: white;
+    border-radius: 16px;
+    cursor: grab;
+    user-select: none;
+  }
+
+  .card h3 {
+    margin: 0 0 10px 0;
+    color: #667eea;
+  }
+
+  .card p {
+    margin: 0;
+    color: #666;
+    font-size: 14px;
+  }
+</style>
+```
+
+## Best practices
+
+<AccordionGroup>
+  <Accordion title="Use appropriate cursors">
+    Set `cursor: grab` on draggable elements and `cursor: grabbing` in `whileDrag` state.
+  </Accordion>
+
+  <Accordion title="Add visual feedback">
+    Use `whileDrag` to scale, shadow, or color change dragged elements for better UX.
+  </Accordion>
+
+  <Accordion title="Consider touch devices">
+    Test drag interactions on touch devices. Use appropriate hit target sizes (minimum 44x44px).
+  </Accordion>
+
+  <Accordion title="Optimize performance">
+    Keep drag animations smooth by animating transform properties only (x, y, scale, rotate).
+  </Accordion>
+</AccordionGroup>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Gestures" icon="hand-pointer" href="/concepts/gestures">
+    Learn about hover, tap, and pan gestures
+  </Card>
+  <Card title="Motion values" icon="code" href="/hooks/use-motion-value">
+    Track and transform drag values
+  </Card>
+  <Card title="List animations" icon="list" href="/examples/list-animations">
+    Combine drag with reordering
+  </Card>
+  <Card title="Scroll animations" icon="arrows-up-down" href="/examples/scroll-animations">
+    Create scroll-based interactions
+  </Card>
+</CardGroup>

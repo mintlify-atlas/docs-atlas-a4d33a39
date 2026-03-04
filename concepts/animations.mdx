@@ -1,0 +1,394 @@
+---
+title: Animations
+description: Configure and control animations with transitions, spring physics, and keyframes
+icon: play
+---
+
+## Overview
+
+Motion Svelte provides powerful animation capabilities through the `animate` prop and transition configuration. Animations automatically interpolate between states with smooth, performant transitions.
+
+```svelte
+<script>
+  import { motion } from 'motion-sv';
+  let x = $state(0);
+</script>
+
+<motion.div
+  animate={{ x }}
+  transition={{ type: 'spring', stiffness: 300 }}
+>
+  Animates smoothly
+</motion.div>
+```
+
+## Transition Types
+
+### Spring Animations
+
+Spring animations create natural, physics-based motion:
+
+```svelte
+<motion.div
+  animate={{ scale: 1.5 }}
+  transition={{
+    type: 'spring',
+    stiffness: 260,
+    damping: 20
+  }}
+>
+  Bouncy spring animation
+</motion.div>
+```
+
+**Spring Properties:**
+
+- `stiffness` - Spring stiffness (default: 100)
+- `damping` - Strength of opposing force (default: 10)
+- `mass` - Mass of the moving object (default: 1)
+- `bounce` - Alternative to damping, 0-1 range
+- `visualDuration` - Approximate duration in seconds
+- `restSpeed` - End animation if speed drops below this
+- `restDelta` - End animation if delta drops below this
+
+<Tip>
+Use `visualDuration` and `bounce` for intuitive spring configuration instead of `stiffness` and `damping`.
+</Tip>
+
+```svelte
+<motion.div
+  animate={{ rotate: 180 }}
+  transition={{
+    type: 'spring',
+    visualDuration: 0.3,
+    bounce: 0.4
+  }}
+>
+  Easy to understand spring
+</motion.div>
+```
+
+### Tween Animations
+
+Tween animations interpolate linearly or with easing functions:
+
+```svelte
+<motion.div
+  animate={{ opacity: 1 }}
+  transition={{
+    type: 'tween',
+    duration: 0.5,
+    ease: 'easeInOut'
+  }}
+>
+  Smooth tween
+</motion.div>
+```
+
+**Tween Properties:**
+
+- `duration` - Animation duration in seconds
+- `ease` - Easing function or array
+- `times` - Custom keyframe timing (0-1)
+- `repeat` - Number of times to repeat
+- `repeatType` - "loop", "reverse", or "mirror"
+- `repeatDelay` - Delay between repeats
+
+**Available Easing Functions:**
+
+```svelte
+<script>
+  const easings = [
+    'linear',
+    'easeIn', 'easeOut', 'easeInOut',
+    'circIn', 'circOut', 'circInOut',
+    'backIn', 'backOut', 'backInOut',
+    'anticipate'
+  ];
+</script>
+```
+
+### Inertia Animations
+
+Inertia animations simulate momentum and deceleration:
+
+```svelte
+<script>
+  import { motion, useDragControls } from 'motion-sv';
+</script>
+
+<motion.div
+  drag
+  dragTransition={{
+    type: 'inertia',
+    power: 0.8,
+    timeConstant: 300
+  }}
+>
+  Drag with inertia
+</motion.div>
+```
+
+## Keyframes
+
+Animate through multiple values in sequence:
+
+```svelte
+<motion.div
+  animate={{
+    x: [0, 100, 0],
+    backgroundColor: ['#ff0000', '#00ff00', '#0000ff']
+  }}
+  transition={{
+    duration: 2,
+    repeat: Infinity
+  }}
+>
+  Keyframe animation
+</motion.div>
+```
+
+### Custom Timing
+
+Control when each keyframe is reached with the `times` array:
+
+```svelte
+<motion.div
+  animate={{
+    x: [0, 50, 100]
+  }}
+  transition={{
+    duration: 2,
+    times: [0, 0.2, 1], // Reach 50px at 20% of duration
+    ease: 'easeInOut'
+  }}
+>
+  Custom timing
+</motion.div>
+```
+
+## Per-Property Transitions
+
+Configure different transitions for individual properties:
+
+```svelte
+<motion.div
+  animate={{ x: 100, opacity: 1 }}
+  transition={{
+    x: { type: 'spring', stiffness: 300 },
+    opacity: { duration: 0.2 }
+  }}
+>
+  Different transitions per property
+</motion.div>
+```
+
+## Orchestration
+
+Control the timing and sequencing of child animations:
+
+```svelte
+<script>
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        delayChildren: 0.3,
+        staggerChildren: 0.2,
+        when: 'beforeChildren'
+      }
+    }
+  };
+  
+  const itemVariants = {
+    hidden: { y: 20, opacity: 0 },
+    visible: {
+      y: 0,
+      opacity: 1,
+      transition: { type: 'spring' }
+    }
+  };
+</script>
+
+<motion.ul variants={containerVariants} initial="hidden" animate="visible">
+  {#each items as item}
+    <motion.li variants={itemVariants}>{item}</motion.li>
+  {/each}
+</motion.ul>
+```
+
+**Orchestration Properties:**
+
+- `delayChildren` - Delay before animating children
+- `staggerChildren` - Delay between each child animation
+- `staggerDirection` - 1 for forward, -1 for reverse
+- `when` - "beforeChildren" or "afterChildren"
+
+## Animation Controls
+
+Programmatically control animations with `useAnimationControls`:
+
+```svelte
+<script>
+  import { motion, useAnimationControls } from 'motion-sv';
+  
+  const controls = useAnimationControls();
+  
+  async function sequence() {
+    await controls.start({ x: 100 });
+    await controls.start({ y: 100 });
+    await controls.start({ x: 0, y: 0 });
+  }
+</script>
+
+<button onclick={sequence}>Play Sequence</button>
+
+<motion.div animate={controls}>
+  Controlled animation
+</motion.div>
+```
+
+### Control Methods
+
+```svelte
+<script>
+  import { useAnimationControls } from 'motion-sv';
+  
+  const controls = useAnimationControls();
+  
+  // Start animation
+  controls.start({ x: 100, transition: { duration: 1 } });
+  
+  // Set instantly
+  controls.set({ x: 0 });
+  
+  // Stop all animations
+  controls.stop();
+</script>
+```
+
+## useAnimate Hook
+
+Animate elements imperatively with the `useAnimate` hook:
+
+```svelte
+<script>
+  import { useAnimate } from 'motion-sv';
+  
+  const [scope, animate] = useAnimate();
+  
+  async function handleClick() {
+    await animate(scope.current, { rotate: 360 }, { duration: 1 });
+    await animate(scope.current, { scale: 1.2 }, { duration: 0.3 });
+  }
+</script>
+
+<div bind:this={scope.current}>
+  <button onclick={handleClick}>Animate</button>
+</div>
+```
+
+### Animating Multiple Elements
+
+```svelte
+<script>
+  import { useAnimate } from 'motion-sv';
+  
+  const [scope, animate] = useAnimate();
+  
+  async function staggerAnimation() {
+    await animate(
+      '.item',
+      { opacity: 1, y: 0 },
+      { delay: (i) => i * 0.1 }
+    );
+  }
+</script>
+
+<div bind:this={scope.current}>
+  <div class="item">Item 1</div>
+  <div class="item">Item 2</div>
+  <div class="item">Item 3</div>
+</div>
+```
+
+<Note>
+`useAnimate` provides more control than declarative animations but requires manual cleanup.
+</Note>
+
+## Reduced Motion
+
+Respect user preferences for reduced motion:
+
+```svelte
+<script>
+  import { motion, useReducedMotion } from 'motion-sv';
+  
+  const shouldReduceMotion = useReducedMotion();
+</script>
+
+<motion.div
+  animate={{ x: 100 }}
+  transition={shouldReduceMotion() ? { duration: 0 } : { type: 'spring' }}
+>
+  Respects motion preferences
+</motion.div>
+```
+
+## Global Configuration
+
+Set default transition configuration for all motion components:
+
+```svelte
+<script>
+  import { MotionConfig } from 'motion-sv';
+</script>
+
+<MotionConfig transition={{ type: 'spring', visualDuration: 0.3 }}>
+  <!-- All motion components inherit this transition -->
+  <motion.div animate={{ x: 100 }}>Smooth</motion.div>
+  <motion.div animate={{ scale: 1.2 }}>Also smooth</motion.div>
+</MotionConfig>
+```
+
+## Performance Tips
+
+<AccordionGroup>
+  <Accordion title="Animate transform properties">
+    Properties like `x`, `y`, `scale`, `rotate`, and `opacity` are GPU-accelerated and perform best.
+  </Accordion>
+  
+  <Accordion title="Avoid layout-triggering properties">
+    Animating `width`, `height`, `top`, `left`, etc. triggers layout recalculation. Use transforms instead.
+  </Accordion>
+  
+  <Accordion title="Use will-change sparingly">
+    Motion Svelte automatically optimizes animations. Only use `will-change` for specific cases.
+  </Accordion>
+  
+  <Accordion title="Limit simultaneous animations">
+    Too many simultaneous animations can impact performance. Use staggering or sequencing.
+  </Accordion>
+</AccordionGroup>
+
+<Warning>
+Animating properties like `height: 'auto'` can cause performance issues. Use explicit values or layout animations instead.
+</Warning>
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Motion Component" icon="box" href="/concepts/motion-component">
+    Learn the basics of motion components
+  </Card>
+  <Card title="Gestures" icon="hand-pointer" href="/concepts/gestures">
+    Add interactive animations with gestures
+  </Card>
+  <Card title="Layout Animations" icon="grid" href="/concepts/layout-animations">
+    Animate layout changes automatically
+  </Card>
+  <Card title="Transition API" icon="code" href="/api/types/transition">
+    Full transition configuration reference
+  </Card>
+</CardGroup>

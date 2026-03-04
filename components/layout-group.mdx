@@ -1,0 +1,457 @@
+---
+title: LayoutGroup
+description: Coordinate layout animations across multiple motion components
+---
+
+`LayoutGroup` enables coordinated layout animations between multiple `motion` components. It ensures elements with the same `layoutId` animate smoothly between different positions and components.
+
+## Import
+
+```svelte
+import { LayoutGroup } from 'motion-sv';
+```
+
+## Basic Usage
+
+```svelte
+<script>
+import { motion, LayoutGroup } from 'motion-sv';
+
+let selected = $state('a');
+</script>
+
+<LayoutGroup>
+  <button onclick={() => selected = 'a'}>
+    {#if selected === 'a'}
+      <motion.div layoutId="indicator" />
+    {/if}
+    Option A
+  </button>
+  
+  <button onclick={() => selected = 'b'}>
+    {#if selected === 'b'}
+      <motion.div layoutId="indicator" />
+    {/if}
+    Option B
+  </button>
+</LayoutGroup>
+```
+
+## Props
+
+<ParamField path="id" type="string">
+  A unique identifier for this layout group. When nested groups have IDs, they're combined with a hyphen.
+  
+  ```svelte
+  <LayoutGroup id="tabs">
+    <motion.div layoutId="indicator" />  <!-- layoutId becomes "tabs-indicator" -->
+  </LayoutGroup>
+  ```
+</ParamField>
+
+<ParamField path="inherit" type="boolean | 'id' | 'group'" default={true}>
+  Controls inheritance of parent LayoutGroup properties.
+  
+  - `true` - Inherit both id and group
+  - `'id'` - Only inherit id
+  - `'group'` - Only inherit group
+  - `false` - No inheritance
+  
+  ```svelte
+  <LayoutGroup id="parent">
+    <LayoutGroup id="child" inherit="id">
+      <!-- This group's id will be "parent-child" -->
+    </LayoutGroup>
+  </LayoutGroup>
+  ```
+</ParamField>
+
+## Render Props
+
+`LayoutGroup` provides render props through its children snippet:
+
+<ParamField path="forceRender" type="() => void">
+  Function to force re-render all motion components in the group. Useful when external layout changes occur.
+</ParamField>
+
+<ParamField path="key" type="() => number">
+  A reactive key that increments on each force render. Can be used to trigger Svelte re-renders.
+</ParamField>
+
+```svelte
+<LayoutGroup>
+  {#snippet children({ forceRender, key })}
+    <button onclick={() => forceRender()}>
+      Force Update
+    </button>
+    
+    <motion.div {key} />
+  {/snippet}
+</LayoutGroup>
+```
+
+## Usage Patterns
+
+### Animated Tab Indicator
+
+Create a sliding tab indicator that moves between active tabs:
+
+```svelte
+<script>
+let activeTab = $state('home');
+const tabs = ['home', 'profile', 'settings'];
+</script>
+
+<LayoutGroup>
+  <nav class="tabs">
+    {#each tabs as tab}
+      <button
+        class:active={activeTab === tab}
+        onclick={() => activeTab = tab}
+      >
+        {#if activeTab === tab}
+          <motion.div
+            layoutId="tab-indicator"
+            class="indicator"
+            transition={{ type: 'spring', bounce: 0.2, duration: 0.6 }}
+          />
+        {/if}
+        {tab}
+      </button>
+    {/each}
+  </nav>
+</LayoutGroup>
+
+<style>
+  .tabs {
+    display: flex;
+    gap: 1rem;
+  }
+  
+  button {
+    position: relative;
+    padding: 0.5rem 1rem;
+  }
+  
+  .indicator {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: #3b82f6;
+  }
+</style>
+```
+
+### Shared Element Transitions
+
+Animate an element morphing between different locations:
+
+```svelte
+<script>
+let isExpanded = $state(false);
+</script>
+
+<LayoutGroup>
+  <div class="container">
+    {#if !isExpanded}
+      <div class="card-list">
+        <motion.div
+          layoutId="card"
+          onclick={() => isExpanded = true}
+        >
+          <img src="photo.jpg" alt="Photo" />
+          <p>Click to expand</p>
+        </motion.div>
+      </div>
+    {:else}
+      <div class="fullscreen">
+        <motion.div
+          layoutId="card"
+          onclick={() => isExpanded = false}
+        >
+          <img src="photo.jpg" alt="Photo" />
+          <p>Click to minimize</p>
+        </motion.div>
+      </div>
+    {/if}
+  </div>
+</LayoutGroup>
+```
+
+### Nested Layout Groups
+
+Combine multiple layout groups with ID inheritance:
+
+```svelte
+<LayoutGroup id="app">
+  <LayoutGroup id="sidebar">
+    <motion.div layoutId="menu" />
+    <!-- layoutId resolves to "app-sidebar-menu" -->
+  </LayoutGroup>
+  
+  <LayoutGroup id="content">
+    <motion.div layoutId="header" />
+    <!-- layoutId resolves to "app-content-header" -->
+  </LayoutGroup>
+</LayoutGroup>
+```
+
+### Segmented Control
+
+Create an iOS-style segmented control:
+
+```svelte
+<script>
+let selected = $state('day');
+const options = [
+  { value: 'day', label: 'Day' },
+  { value: 'week', label: 'Week' },
+  { value: 'month', label: 'Month' }
+];
+</script>
+
+<LayoutGroup>
+  <div class="segmented-control">
+    {#each options as option}
+      <button
+        class:selected={selected === option.value}
+        onclick={() => selected = option.value}
+      >
+        {#if selected === option.value}
+          <motion.div
+            layoutId="background"
+            class="selected-bg"
+            transition={{ type: 'spring', bounce: 0.15, duration: 0.5 }}
+          />
+        {/if}
+        <span class="label">{option.label}</span>
+      </button>
+    {/each}
+  </div>
+</LayoutGroup>
+
+<style>
+  .segmented-control {
+    display: flex;
+    background: #e5e7eb;
+    border-radius: 8px;
+    padding: 2px;
+  }
+  
+  button {
+    position: relative;
+    flex: 1;
+    padding: 6px 12px;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+  }
+  
+  .selected-bg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: white;
+    border-radius: 6px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+  
+  .label {
+    position: relative;
+    z-index: 1;
+  }
+</style>
+```
+
+### Grid Item Transitions
+
+Animate items moving between grid positions:
+
+```svelte
+<script>
+let items = $state([
+  { id: 1, text: 'Item 1' },
+  { id: 2, text: 'Item 2' },
+  { id: 3, text: 'Item 3' },
+  { id: 4, text: 'Item 4' }
+]);
+
+function shuffle() {
+  items = items.sort(() => Math.random() - 0.5);
+}
+</script>
+
+<LayoutGroup>
+  <div class="grid">
+    {#each items as item (item.id)}
+      <motion.div
+        layout
+        class="grid-item"
+        transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+      >
+        {item.text}
+      </motion.div>
+    {/each}
+  </div>
+  
+  <button onclick={shuffle}>Shuffle</button>
+</LayoutGroup>
+
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+  }
+</style>
+```
+
+### Multi-step Form Indicator
+
+Animate a progress indicator across form steps:
+
+```svelte
+<script>
+let currentStep = $state(1);
+const steps = [1, 2, 3, 4];
+</script>
+
+<LayoutGroup>
+  <div class="steps">
+    {#each steps as step}
+      <div class="step" class:active={step <= currentStep}>
+        {#if step === currentStep}
+          <motion.div
+            layoutId="current-step"
+            class="pulse"
+            transition={{ type: 'spring', bounce: 0.3 }}
+          />
+        {/if}
+        <span class="step-number">{step}</span>
+      </div>
+    {/each}
+  </div>
+  
+  <button
+    onclick={() => currentStep = Math.min(4, currentStep + 1)}
+    disabled={currentStep === 4}
+  >
+    Next
+  </button>
+  
+  <button
+    onclick={() => currentStep = Math.max(1, currentStep - 1)}
+    disabled={currentStep === 1}
+  >
+    Previous
+  </button>
+</LayoutGroup>
+```
+
+### Force Render Example
+
+Use `forceRender` when external changes affect layout:
+
+```svelte
+<script>
+let containerWidth = $state(600);
+</script>
+
+<LayoutGroup>
+  {#snippet children({ forceRender, key })}
+    <div style="width: {containerWidth}px">
+      <motion.div layout {key}>
+        Content adapts to container
+      </motion.div>
+    </div>
+    
+    <input
+      type="range"
+      min="400"
+      max="800"
+      bind:value={containerWidth}
+      oninput={() => forceRender()}
+    />
+  {/snippet}
+</LayoutGroup>
+```
+
+## How It Works
+
+LayoutGroup creates a shared context for motion components:
+
+1. **Shared Layout ID**: Components with the same `layoutId` within a LayoutGroup are treated as transitions of the same element
+2. **Coordinated Animations**: The group synchronizes layout measurements and animations
+3. **Projection**: Elements project their layout from one position to another smoothly
+4. **Node Syncing**: All layout nodes within the group communicate changes
+
+## Common Patterns
+
+### Combining with AnimatePresence
+
+LayoutGroup works seamlessly with AnimatePresence for complex transitions:
+
+```svelte
+<LayoutGroup>
+  <AnimatePresence mode="wait">
+    {#if condition}
+      <motion.div layoutId="shared" exit={{ opacity: 0 }}>
+        State A
+      </motion.div>
+    {:else}
+      <motion.div layoutId="shared" exit={{ opacity: 0 }}>
+        State B
+      </motion.div>
+    {/if}
+  </AnimatePresence>
+</LayoutGroup>
+```
+
+### Multiple Independent Indicators
+
+Use unique layoutIds for separate animated elements:
+
+```svelte
+<LayoutGroup>
+  <div class="tabs">
+    <motion.div layoutId="underline" />
+    {#each tabs as tab}
+      <!-- Tab content -->
+    {/each}
+  </div>
+  
+  <div class="panels">
+    <motion.div layoutId="panel-border" />
+    {#each panels as panel}
+      <!-- Panel content -->
+    {/each}
+  </div>
+</LayoutGroup>
+```
+
+## Performance Tips
+
+1. **Limit Group Size**: Keep LayoutGroups focused on related elements
+2. **Use layoutId Sparingly**: Only apply layoutId to elements that truly need coordinated animations
+3. **Avoid Deep Nesting**: Minimize deeply nested LayoutGroups unless necessary
+4. **Optimize Transitions**: Use appropriate transition types (spring vs tween) based on your needs
+
+## When to Use
+
+- **Tab indicators**: Animate selection indicators moving between tabs
+- **Shared element transitions**: Morph elements between different states or positions
+- **Navigation highlights**: Animate active states in navigation menus
+- **Segmented controls**: Create iOS-style segmented control animations
+- **Card expansions**: Animate cards expanding from grid to detail view
+- **Multi-step processes**: Animate progress indicators through forms or wizards
+- **Toggle switches**: Coordinate animations in custom toggle components
+
+## Related Components
+
+- [motion](/components/motion) - The core animation component with layout support
+- [AnimatePresence](/components/animate-presence) - Animate components entering and exiting
+- [MotionConfig](/components/motion-config) - Configure default animation settings

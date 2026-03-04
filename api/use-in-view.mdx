@@ -1,0 +1,464 @@
+---
+title: useInView
+description: Detect when an element enters or exits the viewport
+---
+
+`useInView` tracks whether an element is visible in the viewport using Intersection Observer. It returns a reactive state that updates as the element scrolls in and out of view.
+
+## Import
+
+```javascript
+import { useInView } from 'motion-sv'
+```
+
+## Function Signature
+
+```typescript
+function useInView(
+  node: () => HTMLElement,
+  options: () => UseInViewOptions
+): {
+  isInView: boolean
+}
+```
+
+## Parameters
+
+<ParamField path="node" type="() => HTMLElement" required>
+  Function that returns the DOM element to observe
+</ParamField>
+
+<ParamField path="options" type="() => UseInViewOptions" required>
+  Function that returns configuration options:
+  
+  - `root`: HTMLElement | Document - Viewport element (default: document)
+  - `margin`: string - Margin around root (e.g., "0px 0px -200px 0px")
+  - `amount`: "some" | "all" | number - How much of element must be visible (default: "some")
+  - `once`: boolean - Only trigger once (default: false)
+</ParamField>
+
+## Returns
+
+Returns an object with:
+
+<ResponseField name="isInView" type="boolean">
+  Reactive state indicating if element is in view
+</ResponseField>
+
+## Usage
+
+### Basic Usage
+
+Detect when element enters viewport:
+
+```svelte
+<script>
+import { Motion, useInView } from 'motion-sv'
+
+let ref = $state(null)
+const { isInView } = useInView(() => ref, () => ({}))
+</script>
+
+<Motion
+  bind:this={ref}
+  initial={{ opacity: 0 }}
+  animate={{ opacity: isInView ? 1 : 0 }}
+>
+  Fades in when scrolled into view
+</Motion>
+```
+
+### Trigger Once
+
+Animate only on first appearance:
+
+```svelte
+<script>
+import { Motion, useInView } from 'motion-sv'
+
+let ref = $state(null)
+const { isInView } = useInView(
+  () => ref,
+  () => ({ once: true })
+)
+</script>
+
+<Motion
+  bind:this={ref}
+  initial={{ y: 100, opacity: 0 }}
+  animate={{
+    y: isInView ? 0 : 100,
+    opacity: isInView ? 1 : 0
+  }}
+>
+  Animates once on first view
+</Motion>
+```
+
+### Custom Viewport Margin
+
+Trigger before element fully enters viewport:
+
+```svelte
+<script>
+import { Motion, useInView } from 'motion-sv'
+
+let ref = $state(null)
+const { isInView } = useInView(
+  () => ref,
+  () => ({
+    margin: "0px 0px -200px 0px" // Trigger 200px before bottom edge
+  })
+)
+</script>
+
+<Motion
+  bind:this={ref}
+  animate={{
+    scale: isInView ? 1 : 0.8,
+    opacity: isInView ? 1 : 0
+  }}
+/>
+```
+
+### Amount Threshold
+
+Control how much of element must be visible:
+
+```svelte
+<script>
+import { Motion, useInView } from 'motion-sv'
+
+let ref = $state(null)
+
+// Trigger when 50% of element is visible
+const { isInView } = useInView(
+  () => ref,
+  () => ({ amount: 0.5 })
+)
+</script>
+
+<Motion
+  bind:this={ref}
+  animate={{ opacity: isInView ? 1 : 0 }}
+/>
+```
+
+### All Visible
+
+Trigger only when entire element is visible:
+
+```svelte
+<script>
+import { Motion, useInView } from 'motion-sv'
+
+let ref = $state(null)
+const { isInView } = useInView(
+  () => ref,
+  () => ({ amount: "all" })
+)
+</script>
+
+<Motion
+  bind:this={ref}
+  animate={{
+    backgroundColor: isInView ? '#00ff00' : '#ff0000'
+  }}
+/>
+```
+
+## Use Cases
+
+### Scroll Reveal Animations
+
+Reveal content as user scrolls:
+
+```svelte
+<script>
+import { Motion, useInView } from 'motion-sv'
+
+let sections = $state([])
+
+function createSection(i) {
+  let ref = null
+  const { isInView } = useInView(() => ref, () => ({ once: true }))
+  
+  return { ref, isInView, i }
+}
+
+sections = Array(5).fill(0).map((_, i) => createSection(i))
+</script>
+
+{#each sections as section}
+  <Motion
+    bind:this={section.ref}
+    initial={{ x: -100, opacity: 0 }}
+    animate={{
+      x: section.isInView ? 0 : -100,
+      opacity: section.isInView ? 1 : 0
+    }}
+    transition={{ delay: section.i * 0.1 }}
+  >
+    Section {section.i + 1}
+  </Motion>
+{/each}
+```
+
+### Lazy Loading
+
+Load content only when visible:
+
+```svelte
+<script>
+import { useInView } from 'motion-sv'
+
+let container = $state(null)
+const { isInView } = useInView(
+  () => container,
+  () => ({ once: true, margin: "200px" })
+)
+
+let imageLoaded = $state(false)
+
+$effect(() => {
+  if (isInView && !imageLoaded) {
+    // Load image
+    const img = new Image()
+    img.onload = () => imageLoaded = true
+    img.src = '/large-image.jpg'
+  }
+})
+</script>
+
+<div bind:this={container}>
+  {#if imageLoaded}
+    <img src="/large-image.jpg" alt="Loaded" />
+  {:else}
+    <div class="placeholder">Loading...</div>
+  {/if}
+</div>
+```
+
+### Scroll Progress Tracking
+
+Track which sections are in view:
+
+```svelte
+<script>
+import { useInView } from 'motion-sv'
+
+let sections = $state([
+  { title: 'Intro', ref: null, inView: false },
+  { title: 'Features', ref: null, inView: false },
+  { title: 'Pricing', ref: null, inView: false },
+  { title: 'Contact', ref: null, inView: false }
+])
+
+sections.forEach(section => {
+  const { isInView } = useInView(
+    () => section.ref,
+    () => ({ amount: 0.5 })
+  )
+  
+  $effect(() => {
+    section.inView = isInView
+  })
+})
+
+const activeSection = $derived(
+  sections.find(s => s.inView)?.title || sections[0].title
+)
+</script>
+
+<nav>
+  <p>Current: {activeSection}</p>
+</nav>
+
+{#each sections as section}
+  <section bind:this={section.ref}>
+    <h2>{section.title}</h2>
+  </section>
+{/each}
+```
+
+### Staggered Animations
+
+Animate child elements in sequence:
+
+```svelte
+<script>
+import { Motion, useInView } from 'motion-sv'
+
+let container = $state(null)
+const { isInView } = useInView(
+  () => container,
+  () => ({ once: true })
+)
+
+const items = Array(6).fill(0).map((_, i) => i)
+</script>
+
+<div bind:this={container}>
+  {#each items as item, i}
+    <Motion
+      initial={{ y: 50, opacity: 0 }}
+      animate={{
+        y: isInView ? 0 : 50,
+        opacity: isInView ? 1 : 0
+      }}
+      transition={{
+        delay: i * 0.1,
+        duration: 0.5
+      }}
+    >
+      Item {item}
+    </Motion>
+  {/each}
+</div>
+```
+
+### Viewport-Based Styling
+
+Change styles based on visibility:
+
+```svelte
+<script>
+import { useInView } from 'motion-sv'
+
+let element = $state(null)
+const { isInView } = useInView(
+  () => element,
+  () => ({ amount: 0.8 })
+)
+</script>
+
+<div
+  bind:this={element}
+  class:active={isInView}
+  class="card"
+>
+  Content
+</div>
+
+<style>
+.card {
+  transition: all 0.3s;
+  opacity: 0.3;
+  transform: scale(0.95);
+}
+
+.card.active {
+  opacity: 1;
+  transform: scale(1);
+}
+</style>
+```
+
+### Auto-Playing Videos
+
+Play videos only when visible:
+
+```svelte
+<script>
+import { useInView } from 'motion-sv'
+
+let video = $state(null)
+const { isInView } = useInView(
+  () => video,
+  () => ({ amount: 0.5 })
+)
+
+$effect(() => {
+  if (!video) return
+  
+  if (isInView) {
+    video.play()
+  } else {
+    video.pause()
+  }
+})
+</script>
+
+<video bind:this={video} muted loop>
+  <source src="/video.mp4" type="video/mp4" />
+</video>
+```
+
+### Analytics Tracking
+
+Track when content is viewed:
+
+```svelte
+<script>
+import { useInView } from 'motion-sv'
+
+let element = $state(null)
+const { isInView } = useInView(
+  () => element,
+  () => ({ once: true, amount: 0.5 })
+)
+
+$effect(() => {
+  if (isInView) {
+    // Track view event
+    analytics.track('section_viewed', {
+      section: 'hero',
+      timestamp: Date.now()
+    })
+  }
+})
+</script>
+
+<section bind:this={element}>
+  <!-- Content -->
+</section>
+```
+
+## Margin Options
+
+The `margin` option works like CSS margin and affects the intersection area:
+
+```svelte
+// Trigger 100px before element enters viewport
+margin: "0px 0px -100px 0px"
+
+// Trigger 200px after element enters viewport
+margin: "200px 0px 0px 0px"
+
+// Symmetric margin
+margin: "100px"
+
+// Different for each edge (top, right, bottom, left)
+margin: "100px 50px 150px 50px"
+```
+
+## Amount Options
+
+```svelte
+// Trigger as soon as any part is visible
+amount: "some"
+
+// Trigger only when entire element is visible
+amount: "all"
+
+// Trigger when 25% is visible
+amount: 0.25
+
+// Trigger when 75% is visible
+amount: 0.75
+```
+
+## Performance
+
+`useInView` uses Intersection Observer for optimal performance:
+
+- Efficient native browser API
+- No scroll event listeners
+- Automatically cleans up on unmount
+- Minimal overhead
+
+## Related
+
+- [useScroll](/hooks/use-scroll) - Track scroll position
+- [Motion Component](/components/motion) - Animate based on view state
+- [Animation Props](/hooks/use-animate) - Control animations

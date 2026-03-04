@@ -1,0 +1,435 @@
+---
+title: Transition
+description: Types for configuring animation transitions
+---
+
+Transition types control how animations interpolate between values, including timing, easing, and animation type selection.
+
+## Transition
+
+The main transition configuration type that controls animation behavior.
+
+```typescript
+type Transition = MotionNodeOptions["transition"] & {
+  layout?: Transition;
+};
+```
+
+Transition extends Framer Motion's core transition options with layout-specific settings.
+
+## Common Properties
+
+All transition types support these base properties:
+
+<ResponseField name="delay" type="number">
+  Delay before animation starts (in seconds).
+
+  ```svelte
+  <Motion
+    animate={{ opacity: 1 }}
+    transition={{ delay: 0.5 }}
+  />
+  ```
+</ResponseField>
+
+<ResponseField name="duration" type="number">
+  Duration of animation (in seconds).
+
+  ```svelte
+  <Motion
+    animate={{ x: 100 }}
+    transition={{ duration: 0.8 }}
+  />
+  ```
+</ResponseField>
+
+<ResponseField name="ease" type="Easing">
+  Easing function for animation.
+
+  Options: `"linear"`, `"easeIn"`, `"easeOut"`, `"easeInOut"`, `"circIn"`, `"circOut"`, `"circInOut"`, `"backIn"`, `"backOut"`, `"backInOut"`, or custom bezier array `[number, number, number, number]`.
+
+  ```svelte
+  <Motion
+    animate={{ scale: 1.2 }}
+    transition={{ ease: "easeOut" }}
+  />
+  
+  <!-- Custom bezier -->
+  <Motion
+    animate={{ y: 100 }}
+    transition={{ ease: [0.43, 0.13, 0.23, 0.96] }}
+  />
+  ```
+</ResponseField>
+
+<ResponseField name="type" type="string">
+  Animation type: `"spring"`, `"tween"`, `"inertia"`, or `"keyframes"`.
+
+  ```svelte
+  <Motion
+    animate={{ x: 100 }}
+    transition={{ type: "spring" }}
+  />
+  ```
+</ResponseField>
+
+## Spring Transitions
+
+Physics-based spring animations (default for transform properties).
+
+```typescript
+interface SpringTransition {
+  type: "spring";
+  stiffness?: number;
+  damping?: number;
+  mass?: number;
+  velocity?: number;
+  restSpeed?: number;
+  restDelta?: number;
+}
+```
+
+<ResponseField name="stiffness" type="number" default="100">
+  Spring stiffness. Higher values create faster, more rigid animations.
+
+  ```svelte
+  <Motion
+    animate={{ scale: 1.2 }}
+    transition={{ type: "spring", stiffness: 200 }}
+  />
+  ```
+</ResponseField>
+
+<ResponseField name="damping" type="number" default="10">
+  Spring damping. Higher values reduce oscillation.
+
+  ```svelte
+  <Motion
+    animate={{ x: 100 }}
+    transition={{ type: "spring", damping: 15 }}
+  />
+  ```
+</ResponseField>
+
+<ResponseField name="mass" type="number" default="1">
+  Mass of the moving object. Higher values create heavier motion.
+
+  ```svelte
+  <Motion
+    animate={{ y: 100 }}
+    transition={{ type: "spring", mass: 2 }}
+  />
+  ```
+</ResponseField>
+
+<ResponseField name="velocity" type="number">
+  Initial velocity of the spring.
+</ResponseField>
+
+<ResponseField name="restSpeed" type="number" default="0.01">
+  Speed below which spring is considered at rest.
+</ResponseField>
+
+<ResponseField name="restDelta" type="number" default="0.01">
+  Distance from target below which spring is considered at rest.
+</ResponseField>
+
+### Example
+
+```svelte
+<Motion
+  drag
+  dragSnapToOrigin
+  transition={{
+    type: "spring",
+    stiffness: 300,
+    damping: 20,
+    mass: 1.2
+  }}
+>
+  Bouncy drag
+</Motion>
+```
+
+## Tween Transitions
+
+Duration-based animations with easing curves (default for opacity and color).
+
+```typescript
+interface TweenTransition {
+  type: "tween";
+  duration?: number;
+  ease?: Easing;
+  from?: number | string;
+  times?: number[];
+}
+```
+
+<ResponseField name="from" type="number | string">
+  Starting value for the animation.
+</ResponseField>
+
+<ResponseField name="times" type="number[]">
+  Array of 0-1 values defining keyframe positions (for use with keyframes arrays).
+
+  ```svelte
+  <Motion
+    animate={{ 
+      x: [0, 100, 50, 100, 0],
+    }}
+    transition={{ 
+      duration: 2,
+      times: [0, 0.2, 0.5, 0.8, 1]
+    }}
+  />
+  ```
+</ResponseField>
+
+### Example
+
+```svelte
+<Motion
+  animate={{ opacity: 1 }}
+  transition={{
+    type: "tween",
+    duration: 1.5,
+    ease: "easeInOut"
+  }}
+>
+  Fade in smoothly
+</Motion>
+```
+
+## Inertia Transitions
+
+Decaying velocity-based animations (used for drag momentum).
+
+```typescript
+interface InertiaOptions {
+  type: "inertia";
+  bounceStiffness?: number;
+  bounceDamping?: number;
+  power?: number;
+  timeConstant?: number;
+  restDelta?: number;
+  modifyTarget?: (v: number) => number;
+}
+```
+
+<ResponseField name="bounceStiffness" type="number" default="500">
+  Stiffness of boundary bounce.
+</ResponseField>
+
+<ResponseField name="bounceDamping" type="number" default="10">
+  Damping of boundary bounce.
+</ResponseField>
+
+<ResponseField name="power" type="number" default="0.8">
+  Strength of inertia. Higher values maintain velocity longer.
+</ResponseField>
+
+<ResponseField name="timeConstant" type="number" default="700">
+  Time for velocity to decay (in milliseconds).
+</ResponseField>
+
+<ResponseField name="modifyTarget" type="(v: number) => number">
+  Function to modify the target value (useful for snapping).
+</ResponseField>
+
+### Example
+
+```svelte
+<Motion
+  drag="x"
+  dragConstraints={{ left: -200, right: 200 }}
+  dragTransition={{
+    bounceStiffness: 600,
+    bounceDamping: 20,
+    power: 0.9
+  }}
+>
+  Drag with inertia
+</Motion>
+```
+
+## Per-Property Transitions
+
+You can specify different transitions for individual properties.
+
+```svelte
+<Motion
+  animate={{ 
+    x: 100, 
+    opacity: 1,
+    scale: 1.2
+  }}
+  transition={{
+    x: { type: "spring", stiffness: 200 },
+    opacity: { duration: 0.5 },
+    scale: { type: "spring", damping: 10 },
+    default: { duration: 0.3 }
+  }}
+>
+  Mixed transitions
+</Motion>
+```
+
+## Orchestration
+
+Control timing for parent-child animation sequences.
+
+<ResponseField name="when" type="false | 'beforeChildren' | 'afterChildren'">
+  When to animate relative to children.
+
+  ```svelte
+  <Motion
+    animate={{ opacity: 1 }}
+    transition={{ when: "beforeChildren" }}
+  >
+    {#each items as item}
+      <Motion animate={{ y: 0 }}>
+        {item}
+      </Motion>
+    {/each}
+  </Motion>
+  ```
+</ResponseField>
+
+<ResponseField name="delayChildren" type="number">
+  Delay before children start animating (in seconds).
+</ResponseField>
+
+<ResponseField name="staggerChildren" type="number">
+  Time between each child animation (in seconds).
+
+  ```svelte
+  <Motion
+    initial="hidden"
+    animate="visible"
+    transition={{ staggerChildren: 0.1 }}
+  >
+    {#each items as item}
+      <Motion
+        variants={{
+          hidden: { opacity: 0 },
+          visible: { opacity: 1 }
+        }}
+      >
+        {item}
+      </Motion>
+    {/each}
+  </Motion>
+  ```
+</ResponseField>
+
+<ResponseField name="staggerDirection" type="number" default="1">
+  Direction of stagger: `1` for forward, `-1` for reverse.
+</ResponseField>
+
+## Layout Transitions
+
+Special transition configuration for layout animations.
+
+```svelte
+<Motion
+  layout
+  transition={{
+    layout: {
+      type: "spring",
+      stiffness: 300,
+      damping: 30
+    }
+  }}
+>
+  Layout animated content
+</Motion>
+```
+
+## Examples
+
+### Smooth Entrance
+
+```svelte
+<Motion
+  initial={{ opacity: 0, y: 20 }}
+  animate={{ opacity: 1, y: 0 }}
+  transition={{
+    duration: 0.5,
+    ease: "easeOut"
+  }}
+>
+  Smooth entrance
+</Motion>
+```
+
+### Bouncy Button
+
+```svelte
+<Motion
+  as="button"
+  whilePress={{ scale: 0.95 }}
+  transition={{
+    type: "spring",
+    stiffness: 400,
+    damping: 17
+  }}
+>
+  Click me
+</Motion>
+```
+
+### Staggered List
+
+```svelte
+<script>
+  const items = ["Item 1", "Item 2", "Item 3", "Item 4"];
+</script>
+
+<Motion
+  initial="hidden"
+  animate="visible"
+  transition={{
+    staggerChildren: 0.1,
+    delayChildren: 0.2
+  }}
+>
+  {#each items as item}
+    <Motion
+      variants={{
+        hidden: { opacity: 0, x: -20 },
+        visible: { opacity: 1, x: 0 }
+      }}
+    >
+      {item}
+    </Motion>
+  {/each}
+</Motion>
+```
+
+### Complex Animation
+
+```svelte
+<Motion
+  animate={{
+    x: [0, 100, 0],
+    y: [0, -50, 0],
+    rotate: [0, 180, 360],
+    scale: [1, 1.2, 1]
+  }}
+  transition={{
+    duration: 2,
+    ease: "easeInOut",
+    times: [0, 0.5, 1],
+    repeat: Infinity,
+    repeatDelay: 1
+  }}
+>
+  Complex path
+</Motion>
+```
+
+## Related
+
+- [Animation Options](/api/types/animation-options) - Animation configuration types
+- [MotionProps](/api/types/motion-props) - Core component props
+- [Motion Component](/api/motion) - Main component documentation

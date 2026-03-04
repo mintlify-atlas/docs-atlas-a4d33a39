@@ -1,0 +1,378 @@
+---
+title: useComputed
+description: Create a MotionValue that automatically computes from reactive dependencies
+---
+
+`useComputed` creates a MotionValue that automatically tracks and recomputes based on any MotionValues or reactive state accessed within its computation function.
+
+## Import
+
+```javascript
+import { useComputed } from 'motion-sv'
+```
+
+## Function Signature
+
+```typescript
+function useComputed<T>(
+  computed: () => T
+): MotionValue<T>
+```
+
+## Parameters
+
+<ParamField path="computed" type="() => T" required>
+  Function that computes the value. Any MotionValues accessed via `.get()` within this function will be automatically tracked as dependencies.
+</ParamField>
+
+## Returns
+
+Returns a `MotionValue<T>` that automatically updates whenever any of its dependencies change.
+
+## Usage
+
+### Basic Computation
+
+Compute values from MotionValues:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useComputed } from 'motion-sv'
+
+const x = useMotionValue(0)
+const y = useMotionValue(0)
+
+// Automatically recomputes when x or y changes
+const distance = useComputed(() => {
+  return Math.sqrt(x.get() ** 2 + y.get() ** 2)
+})
+</script>
+
+<Motion drag style={{ x, y }} />
+<p>Distance from origin: {distance.get().toFixed(2)}</p>
+```
+
+### Reactive State Integration
+
+Compute from Svelte reactive state:
+
+```svelte
+<script>
+import { Motion, useComputed } from 'motion-sv'
+
+let count = $state(0)
+let multiplier = $state(2)
+
+// Tracks reactive state changes
+const result = useComputed(() => count * multiplier)
+</script>
+
+<Motion style={{ x: result }} />
+<p>Result: {result.get()}</p>
+
+<button onclick={() => count++}>Increment</button>
+<button onclick={() => multiplier++}>Multiply</button>
+```
+
+### Complex Calculations
+
+Compute complex derived values:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useComputed } from 'motion-sv'
+
+const scrollY = useMotionValue(0)
+const windowHeight = useMotionValue(window.innerHeight)
+
+const scrollProgress = useComputed(() => {
+  const y = scrollY.get()
+  const height = windowHeight.get()
+  const docHeight = document.documentElement.scrollHeight
+  return y / (docHeight - height)
+})
+
+const scrollPercentage = useComputed(() => {
+  return Math.round(scrollProgress.get() * 100)
+})
+</script>
+
+<Motion style={{ scaleX: scrollProgress }} />
+<p>{scrollPercentage.get()}% scrolled</p>
+```
+
+### Multiple Dependencies
+
+Automatically track multiple MotionValues:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useComputed } from 'motion-sv'
+
+const width = useMotionValue(100)
+const height = useMotionValue(100)
+const borderRadius = useMotionValue(0)
+
+const area = useComputed(() => {
+  return width.get() * height.get()
+})
+
+const isCircle = useComputed(() => {
+  const w = width.get()
+  const h = height.get()
+  const r = borderRadius.get()
+  return w === h && r >= 50
+})
+</script>
+
+<Motion style={{ width, height, borderRadius: `${borderRadius.get()}%` }} />
+<p>Area: {area.get()}px²</p>
+<p>Shape: {isCircle.get() ? 'Circle' : 'Rectangle'}</p>
+```
+
+## Use Cases
+
+### Dynamic Color Calculations
+
+Compute colors from multiple sources:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useComputed } from 'motion-sv'
+
+const hue = useMotionValue(0)
+const saturation = useMotionValue(100)
+const lightness = useMotionValue(50)
+
+const color = useComputed(() => {
+  return `hsl(${hue.get()}, ${saturation.get()}%, ${lightness.get()}%)`
+})
+</script>
+
+<Motion style={{ backgroundColor: color }} />
+
+<input type="range" min="0" max="360" oninput={(e) => hue.set(e.target.value)} />
+<input type="range" min="0" max="100" oninput={(e) => saturation.set(e.target.value)} />
+<input type="range" min="0" max="100" oninput={(e) => lightness.set(e.target.value)} />
+```
+
+### Geometric Calculations
+
+Compute angles, distances, and positions:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useComputed } from 'motion-sv'
+
+const mouseX = useMotionValue(0)
+const mouseY = useMotionValue(0)
+const centerX = 400
+const centerY = 300
+
+const angle = useComputed(() => {
+  const dx = mouseX.get() - centerX
+  const dy = mouseY.get() - centerY
+  return Math.atan2(dy, dx) * (180 / Math.PI)
+})
+
+const distance = useComputed(() => {
+  const dx = mouseX.get() - centerX
+  const dy = mouseY.get() - centerY
+  return Math.sqrt(dx ** 2 + dy ** 2)
+})
+
+function handleMouseMove(e) {
+  mouseX.set(e.clientX)
+  mouseY.set(e.clientY)
+}
+</script>
+
+<svelte:window onmousemove={handleMouseMove} />
+
+<Motion style={{ rotate: angle }} />
+<p>Angle: {angle.get().toFixed(2)}°</p>
+<p>Distance: {distance.get().toFixed(2)}px</p>
+```
+
+### Conditional Values
+
+Compute values based on conditions:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useComputed } from 'motion-sv'
+
+const x = useMotionValue(0)
+const isDragging = useMotionValue(false)
+
+const scale = useComputed(() => {
+  return isDragging.get() ? 1.2 : 1
+})
+
+const cursor = useComputed(() => {
+  return isDragging.get() ? 'grabbing' : 'grab'
+})
+</script>
+
+<Motion
+  drag="x"
+  style={{ x, scale, cursor }}
+  ondragstart={() => isDragging.set(true)}
+  ondragend={() => isDragging.set(false)}
+/>
+```
+
+### Formatted Strings
+
+Compute formatted display strings:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useComputed } from 'motion-sv'
+
+const progress = useMotionValue(0)
+
+const percentage = useComputed(() => {
+  return `${Math.round(progress.get() * 100)}%`
+})
+
+const progressBar = useComputed(() => {
+  const p = progress.get()
+  const bars = Math.round(p * 20)
+  return '█'.repeat(bars) + '░'.repeat(20 - bars)
+})
+</script>
+
+<Motion style={{ scaleX: progress }} />
+<p>{percentage.get()}</p>
+<pre>{progressBar.get()}</pre>
+```
+
+### State Machines
+
+Compute state based on values:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useComputed } from 'motion-sv'
+
+const x = useMotionValue(0)
+const velocity = useVelocity(x)
+
+const state = useComputed(() => {
+  const v = Math.abs(velocity.get())
+  const pos = x.get()
+  
+  if (v < 10) return 'idle'
+  if (pos > 0 && v > 500) return 'swipe-right'
+  if (pos < 0 && v > 500) return 'swipe-left'
+  return 'moving'
+})
+
+const backgroundColor = useComputed(() => {
+  switch (state.get()) {
+    case 'idle': return '#gray'
+    case 'moving': return '#blue'
+    case 'swipe-right': return '#green'
+    case 'swipe-left': return '#red'
+  }
+})
+</script>
+
+<Motion
+  drag="x"
+  style={{ x, backgroundColor }}
+/>
+<p>State: {state.get()}</p>
+```
+
+### Physics Simulations
+
+Compute physics-based values:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useVelocity, useComputed } from 'motion-sv'
+
+const x = useMotionValue(0)
+const y = useMotionValue(0)
+const xVelocity = useVelocity(x)
+const yVelocity = useVelocity(y)
+
+const speed = useComputed(() => {
+  const vx = xVelocity.get()
+  const vy = yVelocity.get()
+  return Math.sqrt(vx ** 2 + vy ** 2)
+})
+
+const kineticEnergy = useComputed(() => {
+  const mass = 1 // kg
+  const v = speed.get() / 100 // convert to m/s
+  return 0.5 * mass * v ** 2
+})
+</script>
+
+<Motion drag style={{ x, y }} />
+<p>Speed: {speed.get().toFixed(2)} px/s</p>
+<p>Kinetic Energy: {kineticEnergy.get().toFixed(4)} J</p>
+```
+
+## Comparison with useTransform
+
+`useComputed` is similar to `useTransform` but with key differences:
+
+### useComputed
+
+```svelte
+// Automatically tracks any accessed MotionValues
+const result = useComputed(() => {
+  return x.get() + y.get() * z.get()
+})
+
+// Works with reactive state
+let count = $state(0)
+const doubled = useComputed(() => count * 2)
+```
+
+### useTransform
+
+```svelte
+// Explicitly specify inputs
+const result = useTransform(
+  [x, y, z],
+  ([xVal, yVal, zVal]) => xVal + yVal * zVal
+)
+
+// Only works with MotionValues
+```
+
+## When to Use
+
+Use `useComputed` when:
+
+- You need automatic dependency tracking
+- Working with reactive Svelte state
+- Dependencies are dynamic or conditional
+- You want cleaner syntax for complex calculations
+
+Use `useTransform` when:
+
+- Dependencies are static and known
+- Working only with MotionValues
+- Using range mapping
+- You want explicit dependency declaration
+
+## Performance
+
+`useComputed` is optimized for performance:
+
+- Only recomputes when dependencies change
+- Efficiently tracks MotionValue access
+- No Svelte component re-renders
+- Cleans up subscriptions automatically
+
+## Related
+
+- [useTransform](/hooks/use-transform) - Transform with explicit dependencies
+- [useMotionValue](/hooks/use-motion-value) - Create MotionValues
+- [Motion Component](/components/motion) - Use computed values in animations

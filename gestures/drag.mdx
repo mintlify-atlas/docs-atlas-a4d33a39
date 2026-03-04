@@ -1,0 +1,469 @@
+---
+title: "Drag"
+description: "Make elements draggable with constraints, momentum, and snap-to-origin"
+icon: "hand"
+---
+
+## Overview
+
+The drag gesture allows elements to be dragged with the mouse or touch. Motion Svelte provides extensive drag capabilities including axis locking, constraints, elastic boundaries, momentum, and programmatic control.
+
+## Basic usage
+
+Enable dragging by setting the `drag` prop to `true`:
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+</script>
+
+<motion.div drag>
+  Drag me!
+</motion.div>
+```
+
+## Axis constraints
+
+Restrict dragging to a specific axis:
+
+```svelte
+<motion.div drag="x">
+  Drag horizontally only
+</motion.div>
+
+<motion.div drag="y">
+  Drag vertically only
+</motion.div>
+```
+
+## Drag constraints
+
+Constrain dragging within boundaries using pixel values:
+
+```svelte
+<motion.div
+  drag
+  dragConstraints={{
+    left: 0,
+    right: 300,
+    top: 0,
+    bottom: 300
+  }}
+>
+  Constrained to a 300x300 box
+</motion.div>
+```
+
+Or constrain to a parent element:
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+  let constraintRef = $state<HTMLElement>();
+</script>
+
+<div bind:this={constraintRef} style="width: 400px; height: 400px;">
+  <motion.div
+    drag
+    dragConstraints={constraintRef}
+  >
+    Drag within parent
+  </motion.div>
+</div>
+```
+
+## Drag elasticity
+
+Control how much the element can move outside constraints. Set to `0.5` by default:
+
+```svelte
+<motion.div
+  drag="x"
+  dragConstraints={{ left: 0, right: 200 }}
+  dragElastic={0.2}
+>
+  Low elasticity
+</motion.div>
+
+<motion.div
+  drag="x"
+  dragConstraints={{ left: 0, right: 200 }}
+  dragElastic={1}
+>
+  Full elasticity
+</motion.div>
+```
+
+Disable elasticity entirely:
+
+```svelte
+<motion.div
+  drag
+  dragConstraints={{ left: 0, right: 200 }}
+  dragElastic={false}
+>
+  No movement outside constraints
+</motion.div>
+```
+
+## Snap to origin
+
+Make elements return to their starting position after dragging:
+
+```svelte
+<motion.div
+  drag
+  dragSnapToOrigin
+>
+  I'll snap back when released
+</motion.div>
+```
+
+## Momentum and inertia
+
+By default, drag gestures apply momentum when released. Disable with `dragMomentum`:
+
+```svelte
+<motion.div
+  drag
+  dragMomentum={false}
+>
+  No momentum
+</motion.div>
+```
+
+Customize the inertia animation:
+
+```svelte
+<motion.div
+  drag
+  dragTransition={{
+    bounceStiffness: 600,
+    bounceDamping: 10,
+    power: 0.2,
+    timeConstant: 200
+  }}
+>
+  Custom momentum
+</motion.div>
+```
+
+## Direction locking
+
+Lock to the initial drag direction:
+
+```svelte
+<motion.div
+  drag
+  dragDirectionLock
+  ondirectionlock={(axis) => console.log(`Locked to ${axis}`)}
+>
+  Drag locks to first direction
+</motion.div>
+```
+
+## Drag events
+
+Listen to drag lifecycle events:
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+  import type { PanInfo } from "motion-sv";
+
+  function handleDragStart(event: PointerEvent, info: PanInfo) {
+    console.log('Drag started at:', info.point);
+  }
+
+  function handleDrag(event: PointerEvent, info: PanInfo) {
+    console.log('Dragging:', info.delta, info.offset);
+  }
+
+  function handleDragEnd(event: PointerEvent, info: PanInfo) {
+    console.log('Drag ended with velocity:', info.velocity);
+  }
+</script>
+
+<motion.div
+  drag
+  ondragstart={handleDragStart}
+  ondrag={handleDrag}
+  ondragend={handleDragEnd}
+>
+  Drag with events
+</motion.div>
+```
+
+## Animate while dragging
+
+Apply animations while an element is being dragged:
+
+```svelte
+<motion.div
+  drag
+  whileDrag={{ scale: 1.1, cursor: "grabbing" }}
+>
+  I scale up while being dragged
+</motion.div>
+```
+
+## Drag controls
+
+Programmatically control dragging from external elements using `useDragControls`:
+
+```svelte
+<script lang="ts">
+  import { motion, useDragControls } from "motion-sv";
+
+  const dragControls = useDragControls();
+
+  function startDrag(event: PointerEvent) {
+    dragControls.start(event, { snapToCursor: true });
+  }
+</script>
+
+<button onpointerdown={startDrag}>
+  Drag handle
+</button>
+
+<motion.div
+  drag="x"
+  dragControls={dragControls}
+  dragListener={false}
+>
+  Drag using the handle
+</motion.div>
+```
+
+## Measure constraints
+
+Transform measured constraints before they're applied:
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+  import type { BoundingBox } from "motion-sv";
+
+  let constraintRef = $state<HTMLElement>();
+
+  function measureConstraints(constraints: BoundingBox) {
+    // Add padding to constraints
+    return {
+      left: constraints.left + 10,
+      right: constraints.right - 10,
+      top: constraints.top + 10,
+      bottom: constraints.bottom - 10
+    };
+  }
+</script>
+
+<div bind:this={constraintRef}>
+  <motion.div
+    drag
+    dragConstraints={constraintRef}
+    onmeasuredragconstraints={measureConstraints}
+  >
+    Drag with custom measured constraints
+  </motion.div>
+</div>
+```
+
+## Real-world examples
+
+### Draggable card
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+</script>
+
+<motion.div
+  drag
+  dragSnapToOrigin
+  dragElastic={0.7}
+  whileDrag={{ scale: 1.05, rotate: 5, cursor: "grabbing" }}
+  style="
+    width: 300px;
+    padding: 20px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    cursor: grab;
+  "
+>
+  <h3>Draggable Card</h3>
+  <p>Drag me around and I'll snap back!</p>
+</motion.div>
+```
+
+### Slider
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+  import type { PanInfo } from "motion-sv";
+
+  let value = $state(50);
+
+  function handleDrag(event: PointerEvent, info: PanInfo) {
+    // Calculate value based on position
+    const percentage = Math.max(0, Math.min(100, (info.point.x / 300) * 100));
+    value = Math.round(percentage);
+  }
+</script>
+
+<div style="position: relative; width: 300px; height: 40px;">
+  <div style="
+    position: absolute;
+    top: 18px;
+    width: 100%;
+    height: 4px;
+    background: #e0e0e0;
+    border-radius: 2px;
+  " />
+  
+  <motion.div
+    drag="x"
+    dragConstraints={{ left: 0, right: 280 }}
+    dragElastic={0}
+    dragMomentum={false}
+    ondrag={handleDrag}
+    style="
+      width: 20px;
+      height: 20px;
+      background: #6366f1;
+      border-radius: 50%;
+      cursor: grab;
+    "
+    whileDrag={{ scale: 1.2, cursor: "grabbing" }}
+  />
+</div>
+
+<p>Value: {value}</p>
+```
+
+## Props
+
+### drag
+
+<ParamField path="drag" type="boolean | 'x' | 'y'" default="false">
+  Enable dragging. Set to `true` for both axes, or `"x"` / `"y"` for a single axis.
+</ParamField>
+
+### dragConstraints
+
+<ParamField path="dragConstraints" type="Partial<BoundingBox> | HTMLElement | false" default="false">
+  Constraints for dragging. Can be pixel values `{ left, right, top, bottom }` or a ref to a parent element.
+</ParamField>
+
+### dragElastic
+
+<ParamField path="dragElastic" type="number | boolean | Partial<{ top, right, bottom, left }>" default="0.5">
+  Elasticity of movement outside constraints. `0` = no movement, `1` = full movement, `false` = disable.
+</ParamField>
+
+### dragMomentum
+
+<ParamField path="dragMomentum" type="boolean" default="true">
+  Apply momentum when dragging ends.
+</ParamField>
+
+### dragTransition
+
+<ParamField path="dragTransition" type="InertiaOptions">
+  Customize the inertia/momentum animation. Accepts properties like `bounceStiffness`, `bounceDamping`, `power`, `timeConstant`.
+</ParamField>
+
+### dragDirectionLock
+
+<ParamField path="dragDirectionLock" type="boolean" default="false">
+  Lock dragging to the initially detected direction.
+</ParamField>
+
+### dragPropagation
+
+<ParamField path="dragPropagation" type="boolean" default="false">
+  Allow drag gesture propagation to child components.
+</ParamField>
+
+### dragSnapToOrigin
+
+<ParamField path="dragSnapToOrigin" type="boolean" default="false">
+  Snap element back to origin when dragging ends.
+</ParamField>
+
+### dragListener
+
+<ParamField path="dragListener" type="boolean" default="true">
+  Enable automatic drag listener. Set to `false` when using `dragControls`.
+</ParamField>
+
+### dragControls
+
+<ParamField path="dragControls" type="DragControls">
+  Programmatically control dragging from external elements.
+</ParamField>
+
+### whileDrag
+
+<ParamField path="whileDrag" type="VariantLabels | TargetAndTransition">
+  Animation to apply while element is being dragged.
+</ParamField>
+
+## Event handlers
+
+### ondragstart
+
+<ParamField path="ondragstart" type="(event: PointerEvent, info: PanInfo) => void">
+  Fires when dragging starts.
+</ParamField>
+
+### ondrag
+
+<ParamField path="ondrag" type="(event: PointerEvent, info: PanInfo) => void">
+  Fires while the element is being dragged.
+</ParamField>
+
+### ondragend
+
+<ParamField path="ondragend" type="(event: PointerEvent, info: PanInfo) => void">
+  Fires when dragging ends.
+</ParamField>
+
+### ondirectionlock
+
+<ParamField path="ondirectionlock" type="(axis: 'x' | 'y') => void">
+  Fires when drag direction is locked.
+</ParamField>
+
+### ondragtransitionend
+
+<ParamField path="ondragtransitionend" type="() => void">
+  Fires when drag momentum/bounce animation completes.
+</ParamField>
+
+### onmeasuredragconstraints
+
+<ParamField path="onmeasuredragconstraints" type="(constraints: BoundingBox) => BoundingBox | void">
+  Transform measured constraints before applying them.
+</ParamField>
+
+## PanInfo
+
+The `info` parameter in drag event handlers contains:
+
+```typescript
+interface PanInfo {
+  // Current position relative to device/page
+  point: { x: number; y: number };
+  
+  // Distance moved since last event
+  delta: { x: number; y: number };
+  
+  // Distance moved from start
+  offset: { x: number; y: number };
+  
+  // Current velocity in px/ms
+  velocity: { x: number; y: number };
+}
+```

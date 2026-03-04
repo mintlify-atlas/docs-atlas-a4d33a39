@@ -1,0 +1,551 @@
+---
+title: 'Performance Optimization'
+description: 'Best practices and strategies for optimizing Motion Svelte animations for production'
+---
+
+# Performance Optimization
+
+Motion Svelte is built on Framer Motion's battle-tested animation engine, but proper optimization is still crucial for smooth 60fps animations, especially on mobile devices and lower-end hardware.
+
+## Core Principles
+
+### 1. Animate GPU-Accelerated Properties
+
+Some CSS properties trigger GPU acceleration, leading to much better performance:
+
+**Fast (GPU-accelerated)**:
+- `transform` (translate, scale, rotate)
+- `opacity`
+
+**Slow (triggers layout/paint)**:
+- `width`, `height`
+- `top`, `left`, `right`, `bottom`
+- `margin`, `padding`
+- `background-color` (better than layout, but not as fast as transform)
+
+```svelte
+<!-- ❌ Slow: animates width -->
+<motion.div animate={{ width: 300 }} />
+
+<!-- ✅ Fast: uses transform scale -->
+<motion.div animate={{ scaleX: 1.5 }} />
+```
+
+### 2. Use will-change Sparingly
+
+Motion automatically applies `will-change` to animated properties, but excessive use can hurt performance:
+
+```svelte
+<!-- Motion handles will-change automatically -->
+<motion.div
+  animate={{ x: 100 }}
+  transition={{ type: "spring" }}
+/>
+```
+
+**Don't manually add will-change** unless you have a specific reason:
+
+```svelte
+<!-- ❌ Redundant and potentially harmful -->
+<motion.div
+  style={{ willChange: "transform, opacity" }}
+  animate={{ x: 100, opacity: 1 }}
+/>
+```
+
+### 3. Prefer Spring Animations
+
+Spring-based animations are optimized in Motion's animation engine:
+
+```svelte
+<!-- ✅ Optimized spring physics -->
+<motion.div
+  animate={{ x: 100 }}
+  transition={{ type: "spring", stiffness: 300, damping: 30 }}
+/>
+```
+
+Springs also feel more natural and can adapt mid-animation without jarring stops.
+
+## Layout Animation Optimization
+
+### Scope Layout Instances
+
+Create separate layout motion instances for different sections:
+
+```svelte
+<script lang="ts">
+  import { motion, createLayoutMotion } from "motion-sv";
+
+  // ❌ One global instance affects everything
+  const layout = createLayoutMotion(motion);
+
+  // ✅ Scoped instances for better performance
+  const headerLayout = createLayoutMotion(motion);
+  const sidebarLayout = createLayoutMotion(motion);
+  const contentLayout = createLayoutMotion(motion);
+</script>
+
+<header>
+  <headerLayout.div>...</headerLayout.div>
+</header>
+
+<aside>
+  <sidebarLayout.div>...</sidebarLayout.div>
+</aside>
+
+<main>
+  <contentLayout.div>...</contentLayout.div>
+</main>
+```
+
+This prevents unnecessary layout calculations when only one section changes.
+
+### Use layoutDependency Wisely
+
+Only include values that actually affect layout:
+
+```svelte
+<script>
+  let items = $state([...]);
+  let selectedId = $state(null);
+  let theme = $state('dark');
+</script>
+
+<!-- ❌ Theme doesn't affect layout -->
+<layout.div layoutDependency={[items, selectedId, theme]} />
+
+<!-- ✅ Only layout-affecting dependencies -->
+<layout.div layoutDependency={items.length} />
+```
+
+### Minimize Layout Thrashing
+
+Batch DOM reads and writes:
+
+```svelte
+<script>
+  const layout = createLayoutMotion(motion);
+
+  // ❌ Multiple state updates = multiple layout calculations
+  function updateAll() {
+    items = [...items, newItem];
+    layout.update();
+    width = newWidth;
+    layout.update();
+    height = newHeight;
+    layout.update();
+  }
+
+  // ✅ Batch updates together
+  function updateAll() {
+    items = [...items, newItem];
+    width = newWidth;
+    height = newHeight;
+    layout.update(); // Single calculation
+  }
+</script>
+```
+
+## AnimatePresence Optimization
+
+### Limit Concurrent Animations
+
+Too many simultaneous exit animations can overwhelm the browser:
+
+```svelte
+<!-- ❌ Animating 100 items at once -->
+<AnimatePresence>
+  {#each items as item (item.id)}
+    <motion.div
+      exit={{
+        opacity: 0,
+        scale: 0.5,
+        rotate: 180,
+        y: 100
+      }}
+    />
+  {/each}
+</AnimatePresence>
+
+<!-- ✅ Simpler exit animation -->
+<AnimatePresence>
+  {#each items as item (item.id)}
+    <motion.div
+      exit={{ opacity: 0, y: 10 }}
+      transition={{ duration: 0.15 }}
+    />
+  {/each}
+</AnimatePresence>
+```
+
+### Use mode="popLayout" for Lists
+
+When removing items from lists, `popLayout` is more efficient than individual exit animations:
+
+```svelte
+<script>
+  import { AnimatePresence, motion, createLayoutMotion } from "motion-sv";
+
+  const layout = createLayoutMotion(motion);
+  let items = $state([...]);
+</script>
+
+<AnimatePresence mode="popLayout">
+  {#each items as item (item.id)}
+    <layout.li
+      exit={{ opacity: 0 }}
+      layoutDependency={items.length}
+      transition={{ type: "spring", stiffness: 500, damping: 30 }}
+    >
+      {item.text}
+    </layout.li>
+  {/each}
+</AnimatePresence>
+```
+
+## MotionValue Performance
+
+### Avoid Unnecessary Subscriptions
+
+MotionValues are reactive, but subscriptions have a cost:
+
+```svelte
+<script>
+  import { useMotionValue, useTransform } from "motion-sv";
+
+  const x = useMotionValue(0);
+
+  // ❌ Creates subscription on every render
+  $effect(() => {
+    const currentX = x.get();
+    console.log(currentX);
+  });
+
+  // ✅ Subscribe only when needed
+  let trackedX = $state(0);
+  useMotionValueEvent(x, "change", (latest) => {
+    trackedX = latest;
+  });
+</script>
+```
+
+### Batch Transform Calculations
+
+Chain transforms efficiently:
+
+```svelte
+<script>
+  import { useTransform, useScroll } from "motion-sv";
+
+  const { scrollYProgress } = useScroll();
+
+  // ❌ Multiple independent transforms
+  const opacity1 = useTransform(scrollYProgress, [0, 0.5], [1, 0]);
+  const opacity2 = useTransform(scrollYProgress, [0.5, 1], [0, 1]);
+  const scale1 = useTransform(scrollYProgress, [0, 0.5], [1, 0.8]);
+
+  // ✅ Reuse base value
+  const opacity = useTransform(scrollYProgress, (v) => {
+    if (v < 0.5) return 1 - v * 2;
+    return (v - 0.5) * 2;
+  });
+  const scale = useTransform(scrollYProgress, [0, 0.5], [1, 0.8]);
+</script>
+```
+
+## Gesture Performance
+
+### Throttle Drag Updates
+
+High-frequency drag events can be throttled:
+
+```svelte
+<motion.div
+  drag
+  dragElastic={0.1}
+  dragTransition={{
+    power: 0.3,
+    timeConstant: 200,
+    modifyTarget: (target) => Math.round(target / 50) * 50
+  }}
+/>
+```
+
+### Use dragConstraints Efficiently
+
+```svelte
+<script>
+  import { useRef } from "svelte";
+  let constraintRef = $state(null);
+</script>
+
+<!-- ✅ Constraint reference (no calculations needed) -->
+<div bind:this={constraintRef}>
+  <motion.div drag dragConstraints={constraintRef} />
+</div>
+
+<!-- ❌ Inline object (calculated every render) -->
+<motion.div
+  drag
+  dragConstraints={{ left: 0, right: 100, top: 0, bottom: 100 }}
+/>
+```
+
+## LazyMotion for Bundle Size
+
+Load only the features you need:
+
+```svelte
+<script lang="ts">
+  import { LazyMotion } from "motion-sv";
+
+  // Only load animation features
+  const loadFeatures = () =>
+    import("motion-sv/features/animations").then((res) => res.default);
+</script>
+
+<LazyMotion features={loadFeatures} strict>
+  <!-- Use m.div instead of motion.div for tree-shaking -->
+  <m.div animate={{ opacity: 1 }} />
+</LazyMotion>
+```
+
+**Bundle size reduction**:
+- Full Motion: ~30-35KB gzipped
+- LazyMotion (animations only): ~20-25KB gzipped
+- LazyMotion (animations + gestures): ~28-32KB gzipped
+
+## Reduced Motion Support
+
+Respect user preferences:
+
+```svelte
+<script lang="ts">
+  import { useReducedMotion } from "motion-sv";
+
+  const shouldReduceMotion = useReducedMotion();
+
+  const transition = shouldReduceMotion()
+    ? { duration: 0 }
+    : { type: "spring", stiffness: 300 };
+</script>
+
+<motion.div animate={{ x: 100 }} {transition} />
+```
+
+Or use `MotionConfig` globally:
+
+```svelte
+<script lang="ts">
+  import { MotionConfig } from "motion-sv";
+</script>
+
+<MotionConfig reducedMotion="user">
+  <!-- All animations respect user preference -->
+  <motion.div animate={{ x: 100 }} />
+</MotionConfig>
+```
+
+## Measuring Performance
+
+### Browser DevTools
+
+1. **Performance Tab**: Record animations and look for:
+   - Frame drops (below 60fps)
+   - Long tasks (>50ms)
+   - Layout thrashing
+
+2. **Rendering Tab**: Enable:
+   - Paint flashing
+   - Layer borders
+   - FPS meter
+
+3. **Performance Monitor**: Track in real-time:
+   - CPU usage
+   - Layouts/sec
+   - Style recalcs/sec
+
+### Code Instrumentation
+
+```svelte
+<script>
+  let frameCount = $state(0);
+  let startTime = $state(Date.now());
+
+  function measureAnimation() {
+    frameCount++;
+    const elapsed = Date.now() - startTime;
+    const fps = (frameCount / elapsed) * 1000;
+    console.log(`Average FPS: ${fps.toFixed(2)}`);
+  }
+
+  $effect(() => {
+    const timer = setInterval(measureAnimation, 1000);
+    return () => clearInterval(timer);
+  });
+</script>
+
+<motion.div
+  animate={{ x: 100 }}
+  onAnimationComplete={() => {
+    console.log('Animation completed');
+    measureAnimation();
+  }}
+/>
+```
+
+## Common Performance Issues
+
+### Issue 1: Animating Non-GPU Properties
+
+**Symptom**: Choppy animations, low FPS
+
+**Solution**: Use transforms instead:
+
+```svelte
+<!-- Before -->
+<motion.div animate={{ width: 300, left: 100 }} />
+
+<!-- After -->
+<motion.div
+  style={{ width: 100 }} <!-- Set once -->
+  animate={{ scaleX: 3, x: 100 }} <!-- Animate with transform -->
+/>
+```
+
+### Issue 2: Too Many Concurrent Animations
+
+**Symptom**: Browser freezes, dropped frames
+
+**Solution**: Stagger animations:
+
+```svelte
+<script>
+  const layout = createLayoutMotion(motion);
+  let items = $state([...]);
+</script>
+
+{#each items as item, i (item.id)}
+  <motion.div
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    transition={{ delay: i * 0.05 }} <!-- Stagger by 50ms -->
+  >
+    {item.text}
+  </motion.div>
+{/each}
+```
+
+### Issue 3: Excessive Layout Calculations
+
+**Symptom**: Janky layout animations
+
+**Solution**: Reduce layout scope:
+
+```svelte
+<script>
+  // ❌ Global layout instance
+  const layout = createLayoutMotion(motion);
+
+  // ✅ Scoped to component
+  const localLayout = createLayoutMotion(motion);
+</script>
+```
+
+### Issue 4: MotionValue Memory Leaks
+
+**Symptom**: Memory usage grows over time
+
+**Solution**: Clean up subscriptions:
+
+```svelte
+<script>
+  import { useMotionValue, useMotionValueEvent } from "motion-sv";
+
+  const x = useMotionValue(0);
+
+  $effect(() => {
+    const unsubscribe = useMotionValueEvent(x, "change", (v) => {
+      console.log(v);
+    });
+
+    return unsubscribe; // Clean up on component unmount
+  });
+</script>
+```
+
+## Best Practices Checklist
+
+- ✅ Animate `transform` and `opacity` properties
+- ✅ Use spring transitions for natural motion
+- ✅ Scope `createLayoutMotion` instances appropriately
+- ✅ Limit concurrent animations (fewer than 20 simultaneous)
+- ✅ Use `mode="popLayout"` for list animations
+- ✅ Respect `prefers-reduced-motion`
+- ✅ Profile with Chrome DevTools
+- ✅ Clean up MotionValue subscriptions
+- ✅ Use LazyMotion for smaller bundles
+- ✅ Test on lower-end devices
+
+## Mobile Optimization
+
+### Reduce Animation Complexity
+
+```svelte
+<script>
+  import { browser } from "$app/environment";
+
+  const isMobile = browser && window.innerWidth < 768;
+
+  const transition = isMobile
+    ? { duration: 0.2 } // Simple on mobile
+    : { type: "spring", stiffness: 300, damping: 30 }; // Rich on desktop
+</script>
+
+<motion.div animate={{ x: 100 }} {transition} />
+```
+
+### Disable Expensive Effects
+
+```svelte
+<script>
+  const isMobile = window.innerWidth < 768;
+</script>
+
+<motion.div
+  animate={{ x: 100 }}
+  {#if !isMobile}
+    whileHover={{ scale: 1.1 }}
+  {/if}
+/>
+```
+
+## Production Build Optimization
+
+Ensure your Vite/SvelteKit config is optimized:
+
+```javascript
+// vite.config.js
+export default {
+  build: {
+    minify: 'terser',
+    terserOptions: {
+      compress: {
+        drop_console: true, // Remove console.logs
+        drop_debugger: true,
+      },
+    },
+  },
+  optimizeDeps: {
+    include: ['motion-sv'], // Pre-bundle Motion Svelte
+  },
+};
+```
+
+## Next Steps
+
+- Review [Layout animations](/advanced/layout-animations) implementation
+- Understand [Shared layout animations](/advanced/shared-layout-animations)
+- Learn about [AnimatePresence limitations](/advanced/animate-presence-limitations)
+- Explore the [API Reference](/api/motion) for detailed prop information

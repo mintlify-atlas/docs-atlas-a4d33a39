@@ -1,0 +1,393 @@
+---
+title: 'Layout Animations'
+description: 'Deep dive into createLayoutMotion and the layout.update system for animating layout changes in Svelte'
+---
+
+# Layout Animations
+
+Layout animations in Motion Svelte allow you to smoothly animate elements when their layout changes. Due to Svelte's reactive system lacking a pre-update snapshot lifecycle hook (unlike React's `getSnapshotBeforeUpdate` or Vue's `onBeforeUpdate`), Motion Svelte provides the `createLayoutMotion` helper to enable this functionality.
+
+## Why createLayoutMotion is Needed
+
+Svelte doesn't provide a lifecycle hook that captures the DOM snapshot before reactive updates are applied. This makes it impossible to automatically detect layout changes like position, size, or transform.
+
+The `createLayoutMotion` function solves this by allowing you to manually trigger layout snapshots before state changes.
+
+## Basic Usage
+
+### Creating a Layout Motion Instance
+
+```svelte
+<script lang="ts">
+  import { motion, createLayoutMotion } from "motion-sv";
+
+  let isExpanded = $state(false);
+  const layout = createLayoutMotion(motion);
+</script>
+```
+
+The `createLayoutMotion` function returns a special motion namespace that:
+- Provides all standard motion components (`layout.div`, `layout.button`, etc.)
+- Includes an `update()` function to trigger layout snapshots
+- Offers an `update.with()` wrapper for automatic updates
+
+### Method 1: Manual Updates
+
+Call `layout.update()` after state changes that affect layout:
+
+```svelte
+<script lang="ts">
+  import { motion, createLayoutMotion } from "motion-sv";
+
+  let isExpanded = $state(false);
+  const layout = createLayoutMotion(motion);
+
+  function toggle() {
+    isExpanded = !isExpanded;
+    layout.update(); // Capture layout snapshot
+  }
+</script>
+
+<motion.div onclick={toggle}>
+  <layout.div
+    style={{
+      width: isExpanded ? 300 : 100,
+      height: isExpanded ? 200 : 100,
+      backgroundColor: "#8B5CF6"
+    }}
+    layoutDependency={isExpanded}
+    transition={{ type: "spring", stiffness: 300, damping: 30 }}
+  />
+</motion.div>
+```
+
+### Method 2: Wrapped Functions (Recommended)
+
+Use `layout.update.with()` to wrap your state update functions:
+
+```svelte
+<script lang="ts">
+  import { motion, createLayoutMotion } from "motion-sv">
+
+  let isExpanded = $state(false);
+  const layout = createLayoutMotion(motion);
+
+  // Wrap the state update - layout.update() is called automatically
+  const toggle = layout.update.with(() => (isExpanded = !isExpanded));
+</script>
+
+<motion.div onclick={toggle}>
+  <layout.div
+    style={{
+      width: isExpanded ? 300 : 100,
+      height: isExpanded ? 200 : 100,
+      backgroundColor: "#8B5CF6"
+    }}
+    layoutDependency={isExpanded}
+    transition={{ type: "spring", stiffness: 300, damping: 30 }}
+  />
+</motion.div>
+```
+
+## The layoutDependency Prop
+
+When an element is not being remounted (e.g., conditional rendering), use `layoutDependency` to provide a reactive trigger:
+
+```svelte
+<layout.div
+  style={{ width: size }}
+  layoutDependency={size}
+  transition={{ type: "spring" }}
+/>
+```
+
+This tells Motion Svelte to check for layout changes when the dependency value changes.
+
+## Advanced Examples
+
+### Animated Switch
+
+Create a toggle switch with smooth handle movement:
+
+```svelte
+<script lang="ts">
+  import { motion, createLayoutMotion } from "motion-sv";
+
+  let isOn = $state(false);
+  const layout = createLayoutMotion(motion);
+  const toggle = layout.update.with(() => (isOn = !isOn));
+
+  const container = {
+    width: 100,
+    height: 50,
+    backgroundColor: "rgba(139, 92, 246, 0.2)",
+    borderRadius: 50,
+    padding: 10,
+    display: "flex",
+    justifyContent: isOn ? "flex-end" : "flex-start",
+    cursor: "pointer",
+  };
+
+  const handle = {
+    width: 50,
+    height: 50,
+    backgroundColor: "#8B5CF6",
+    borderRadius: "50%",
+  };
+</script>
+
+<motion.button style={container} onclick={toggle}>
+  <layout.div
+    style={handle}
+    layoutDependency={isOn}
+    transition={{ type: "spring", visualDuration: 0.2, bounce: 0.2 }}
+  />
+</motion.button>
+```
+
+### Expandable Card
+
+```svelte
+<script lang="ts">
+  import { motion, createLayoutMotion } from "motion-sv";
+
+  let isExpanded = $state(false);
+  const layout = createLayoutMotion(motion);
+  const toggleExpand = layout.update.with(() => (isExpanded = !isExpanded));
+</script>
+
+<layout.div
+  style={{
+    width: isExpanded ? 400 : 200,
+    padding: 20,
+    backgroundColor: "white",
+    borderRadius: 12,
+    cursor: "pointer",
+  }}
+  layoutDependency={isExpanded}
+  onclick={toggleExpand}
+  transition={{ type: "spring", stiffness: 400, damping: 30 }}
+>
+  <h3>Card Title</h3>
+  <p>Card content goes here...</p>
+  {#if isExpanded}
+    <p>Additional expanded content</p>
+  {/if}
+</layout.div>
+```
+
+### Dynamic Grid
+
+Animate grid items when the grid layout changes:
+
+```svelte
+<script lang="ts">
+  import { motion, createLayoutMotion } from "motion-sv";
+
+  let columns = $state(3);
+  const layout = createLayoutMotion(motion);
+  const setColumns = (n: number) => layout.update.with(() => (columns = n));
+
+  const items = Array.from({ length: 12 }, (_, i) => i + 1);
+</script>
+
+<div>
+  <button onclick={() => setColumns(2)()}>2 Columns</button>
+  <button onclick={() => setColumns(3)()}>3 Columns</button>
+  <button onclick={() => setColumns(4)()}>4 Columns</button>
+</div>
+
+<motion.div
+  style={{
+    display: "grid",
+    gridTemplateColumns: `repeat(${columns}, 1fr)`,
+    gap: 16,
+  }}
+>
+  {#each items as item (item)}
+    <layout.div
+      style={{
+        padding: 20,
+        backgroundColor: "#8B5CF6",
+        borderRadius: 8,
+        color: "white",
+      }}
+      layoutDependency={columns}
+      transition={{ type: "spring", stiffness: 300, damping: 30 }}
+    >
+      {item}
+    </layout.div>
+  {/each}
+</motion.div>
+```
+
+## How It Works Internally
+
+1. **Registration**: When you create a layout motion instance, it maintains a `Set` of all `MotionState` instances for components using that namespace
+
+2. **Snapshot**: When `layout.update()` is called, it runs `beforeUpdate()` on all registered states in parent-first order
+
+3. **Comparison**: After the DOM updates, Motion compares the new layout with the snapshot
+
+4. **Animation**: If changes are detected, Motion animates from the old layout to the new one
+
+From the source code (/home/daytona/workspace/source/packages/motion-sv/src/lib/components/motion/layout-motion.svelte:78-85):
+
+```typescript
+function update() {
+  // Parent-to-child: states were linked via MotionState.parent
+  // We approximate by running in insertion order which should be parent-first.
+  scope.states.forEach((state) => {
+    state.beforeUpdate();
+  });
+}
+```
+
+## Transition Options
+
+Layout animations support all standard transition options:
+
+```svelte
+<layout.div
+  layoutDependency={dependency}
+  transition={{
+    type: "spring",
+    stiffness: 300,
+    damping: 30,
+    mass: 1,
+  }}
+/>
+```
+
+### Spring Transitions (Recommended)
+
+```typescript
+{
+  type: "spring",
+  stiffness: 300,      // Higher = faster
+  damping: 30,         // Higher = less bouncy
+  mass: 1,             // Higher = slower
+  visualDuration: 0.3, // Approximate duration
+  bounce: 0.25         // 0-1, amount of bounce
+}
+```
+
+### Tween Transitions
+
+```typescript
+{
+  type: "tween",
+  duration: 0.3,
+  ease: "easeInOut" // or custom bezier [0.4, 0, 0.2, 1]
+}
+```
+
+## Nested Layout Animations
+
+Layout animations work correctly with nested components when they share the same layout instance:
+
+```svelte
+<script lang="ts">
+  import { motion, createLayoutMotion } from "motion-sv";
+
+  let isExpanded = $state(false);
+  const layout = createLayoutMotion(motion);
+  const toggle = layout.update.with(() => (isExpanded = !isExpanded));
+</script>
+
+<layout.div layoutDependency={isExpanded}>
+  <layout.div layoutDependency={isExpanded}>
+    <layout.div layoutDependency={isExpanded}>
+      <!-- All nested elements animate together -->
+    </layout.div>
+  </layout.div>
+</layout.div>
+```
+
+## Common Patterns
+
+### Conditional Content
+
+```svelte
+<layout.div layoutDependency={showContent}>
+  <h2>Always Visible</h2>
+  {#if showContent}
+    <p>Conditional content</p>
+  {/if}
+</layout.div>
+```
+
+### List Reordering
+
+For list reordering, combine with `AnimatePresence`:
+
+```svelte
+<script lang="ts">
+  import { motion, createLayoutMotion, AnimatePresence } from "motion-sv";
+
+  let items = $state([1, 2, 3, 4, 5]);
+  const layout = createLayoutMotion(motion);
+  const shuffle = layout.update.with(() => {
+    items = items.sort(() => Math.random() - 0.5);
+  });
+</script>
+
+<button onclick={shuffle}>Shuffle</button>
+
+<AnimatePresence>
+  {#each items as item (item)}
+    <layout.div
+      layoutDependency={items}
+      transition={{ type: "spring", stiffness: 400, damping: 30 }}
+    >
+      {item}
+    </layout.div>
+  {/each}
+</AnimatePresence>
+```
+
+## Performance Considerations
+
+1. **Scope Layout Instances**: Create separate layout instances for different sections of your app to avoid unnecessary re-renders
+
+2. **Use layoutDependency Wisely**: Only include values that actually affect layout
+
+3. **Prefer Spring Transitions**: Spring animations feel more natural and are optimized by Motion
+
+4. **Avoid Excessive Nesting**: Deep nesting can impact performance; keep hierarchies shallow when possible
+
+## Troubleshooting
+
+### Animation Not Working
+
+**Problem**: Layout changes aren't animating.
+
+**Solutions**:
+- Ensure you're calling `layout.update()` or using `layout.update.with()`
+- Add `layoutDependency` prop if the element isn't being remounted
+- Verify you're using `layout.div` not `motion.div`
+
+### Janky Animations
+
+**Problem**: Animations stutter or lag.
+
+**Solutions**:
+- Use `will-change` CSS property sparingly
+- Reduce complexity of animated elements
+- Use `opacity` and `transform` properties (GPU-accelerated)
+- Avoid animating properties like `width`, `height`, `padding` in high-frequency updates
+
+### Children Not Animating
+
+**Problem**: Parent animates but children don't.
+
+**Solutions**:
+- Use the same `layout` instance for all elements
+- Add `layoutDependency` to child elements
+- Ensure all elements in the tree use `layout.` components
+
+## Next Steps
+
+- Learn about [Shared Layout Animations](/advanced/shared-layout-animations) with `layoutId`
+- Explore [AnimatePresence limitations](/advanced/animate-presence-limitations)
+- Review [Performance optimization tips](/advanced/performance)

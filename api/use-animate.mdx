@@ -1,0 +1,217 @@
+---
+title: 'useAnimate'
+description: 'Create scoped animations with manual control over element animations'
+---
+
+`useAnimate` provides a way to create scoped animations that you can control manually. It returns a scope reference and an animate function that can animate any element within that scope.
+
+## Import
+
+```svelte
+import { useAnimate } from 'motion-sv'
+```
+
+## Usage
+
+`useAnimate` returns a tuple containing a scope and an animate function:
+
+```svelte
+<script>
+  import { useAnimate } from 'motion-sv'
+  
+  const [scope, animate] = useAnimate()
+
+  function handleClick() {
+    animate(scope.current, { x: 100, rotate: 180 })
+  }
+</script>
+
+<div bind:this={scope.current}>
+  <button onclick={handleClick}>Animate</button>
+  <div>I will be animated!</div>
+</div>
+```
+
+## Return value
+
+`useAnimate` returns a tuple with two elements:
+
+### Scope
+
+An `AnimationScope` object that tracks the element and its animations:
+
+```typescript
+interface AnimationScope<T extends Element = Element> {
+  current: T | null
+  animations: Array<Animation>
+}
+```
+
+- `current`: Reference to the DOM element being animated
+- `animations`: Array of active animations on the element
+
+### Animate function
+
+A scoped animate function created by Framer Motion that animates elements within the scope:
+
+```typescript
+animate(
+  element: Element | string,
+  values: { [key: string]: any },
+  options?: {
+    duration?: number
+    delay?: number
+    ease?: string | number[]
+    // ... other animation options
+  }
+)
+```
+
+## Examples
+
+### Basic animation
+
+Animate a single element when a button is clicked:
+
+```svelte
+<script>
+  import { useAnimate } from 'motion-sv'
+  
+  const [scope, animate] = useAnimate()
+
+  function slideIn() {
+    animate(scope.current, 
+      { x: 0, opacity: 1 },
+      { duration: 0.5 }
+    )
+  }
+</script>
+
+<div bind:this={scope.current} style="transform: translateX(-100px); opacity: 0;">
+  <button onclick={slideIn}>Slide In</button>
+</div>
+```
+
+### Animating child elements
+
+Animate specific children within the scope using selectors:
+
+```svelte
+<script>
+  import { useAnimate } from 'motion-sv'
+  
+  const [scope, animate] = useAnimate()
+
+  async function staggerIn() {
+    const items = scope.current.querySelectorAll('.item')
+    
+    for (let i = 0; i < items.length; i++) {
+      animate(items[i], 
+        { opacity: 1, y: 0 },
+        { duration: 0.3, delay: i * 0.1 }
+      )
+    }
+  }
+</script>
+
+<div bind:this={scope.current}>
+  <button onclick={staggerIn}>Animate List</button>
+  <div class="item" style="opacity: 0; transform: translateY(20px);">Item 1</div>
+  <div class="item" style="opacity: 0; transform: translateY(20px);">Item 2</div>
+  <div class="item" style="opacity: 0; transform: translateY(20px);">Item 3</div>
+</div>
+```
+
+### Sequence animations
+
+Chain multiple animations together:
+
+```svelte
+<script>
+  import { useAnimate } from 'motion-sv'
+  
+  const [scope, animate] = useAnimate()
+
+  async function sequence() {
+    await animate(scope.current, { scale: 1.2 }, { duration: 0.2 })
+    await animate(scope.current, { rotate: 180 }, { duration: 0.3 })
+    await animate(scope.current, { scale: 1, rotate: 0 }, { duration: 0.2 })
+  }
+</script>
+
+<div bind:this={scope.current}>
+  <button onclick={sequence}>Run Sequence</button>
+  <div>Watch me transform!</div>
+</div>
+```
+
+### Complex coordinated animations
+
+Animate multiple elements with precise timing control:
+
+```svelte
+<script>
+  import { useAnimate } from 'motion-sv'
+  
+  const [scope, animate] = useAnimate()
+
+  async function reveal() {
+    // Animate container first
+    await animate('.container', { opacity: 1 }, { duration: 0.3 })
+    
+    // Then animate title and description in parallel
+    await Promise.all([
+      animate('.title', { y: 0, opacity: 1 }, { duration: 0.4 }),
+      animate('.description', { y: 0, opacity: 1 }, { duration: 0.4, delay: 0.1 })
+    ])
+    
+    // Finally animate the button
+    await animate('.cta', { scale: 1, opacity: 1 }, { duration: 0.3 })
+  }
+</script>
+
+<div bind:this={scope.current}>
+  <button onclick={reveal}>Reveal Content</button>
+  
+  <div class="container" style="opacity: 0;">
+    <h2 class="title" style="transform: translateY(-20px); opacity: 0;">
+      Welcome
+    </h2>
+    <p class="description" style="transform: translateY(-20px); opacity: 0;">
+      Get started with Motion Svelte
+    </p>
+    <button class="cta" style="transform: scale(0.8); opacity: 0;">
+      Learn More
+    </button>
+  </div>
+</div>
+```
+
+## Cleanup
+
+All animations are automatically cleaned up when the component unmounts. The hook uses Svelte's `$effect` to stop any running animations:
+
+```typescript
+$effect(() => {
+  return () => {
+    for (const a of scope.animations) a.stop()
+    scope.animations.length = 0
+  }
+})
+```
+
+Source: [use-animate.svelte.ts:12-17](~/workspace/source/packages/motion-sv/src/lib/animation/hooks/use-animate.svelte.ts:12)
+
+## Use cases
+
+- **Manual animation control**: Trigger animations based on user interactions or application logic
+- **Complex sequences**: Chain multiple animations together with precise timing
+- **Selector-based animations**: Animate multiple elements within a scope using CSS selectors
+- **Imperative animations**: When you need fine-grained control over animation timing and orchestration
+- **Dynamic animations**: Animate elements that are conditionally rendered or dynamically added
+
+## See also
+
+- [useAnimationControls](/hooks/use-animation-controls) - For controlling animations on motion components
+- [Animation concepts](/concepts/animations) - Learn about declarative animations
+- [Framer Motion animate](https://www.framer.com/motion/animation/) - Underlying animation API

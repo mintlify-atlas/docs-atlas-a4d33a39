@@ -1,0 +1,578 @@
+---
+title: Reorder.Item
+description: Individual draggable items in a reorderable list
+---
+
+## Overview
+
+`Reorder.Item` represents a single draggable item within a `Reorder.Group`. It handles drag interactions, position tracking, and reorder animations automatically.
+
+## Basic Usage
+
+```svelte
+<script>
+  import { Reorder } from 'motion-sv';
+  
+  let items = $state([1, 2, 3]);
+</script>
+
+<Reorder.Group values={items} onReorder={(newOrder) => items = newOrder}>
+  {#each items as item (item)}
+    <Reorder.Item value={item}>
+      Item {item}
+    </Reorder.Item>
+  {/each}
+</Reorder.Group>
+```
+
+## Props
+
+### Required Props
+
+<ParamField path="value" type="V" required>
+  The unique value this item represents. Must match a value in the parent `Reorder.Group`'s `values` array.
+  
+  ```svelte
+  <Reorder.Item value={item}>
+    {item.title}
+  </Reorder.Item>
+  ```
+  
+  The value is used to:
+  - Track item identity during reordering
+  - Determine the item's position in the list
+  - Maintain state across reorders
+</ParamField>
+
+### Optional Props
+
+<ParamField path="as" type="string" default="'li'">
+  The HTML element to render.
+  
+  ```svelte
+  <Reorder.Item as="li" />   <!-- <li> element -->
+  <Reorder.Item as="div" />  <!-- <div> element -->
+  ```
+</ParamField>
+
+<ParamField path="layout" type="true | 'position'" default="true">
+  Controls layout animation behavior:
+  
+  - **`true`** (default): Animate both position and size changes
+  - **`'position'`**: Only animate position changes
+  
+  ```svelte
+  <!-- Animate position and size -->
+  <Reorder.Item value={item} layout />
+  
+  <!-- Only animate position (better performance) -->
+  <Reorder.Item value={item} layout="position" />
+  ```
+  
+  Use `'position'` for better performance when item sizes don't change.
+</ParamField>
+
+<ParamField path="drag" type="boolean | 'x' | 'y'">
+  Controls drag direction. By default, items drag along the group's `axis`.
+  
+  - **`undefined`**: Use group's axis
+  - **`true`**: Drag in any direction
+  - **`'x'`**: Only drag horizontally
+  - **`'y'`**: Only drag vertically
+  
+  ```svelte
+  <!-- Use group axis (default) -->
+  <Reorder.Item value={item} />
+  
+  <!-- Drag in any direction -->
+  <Reorder.Item value={item} drag />
+  
+  <!-- Only horizontal -->
+  <Reorder.Item value={item} drag="x" />
+  ```
+</ParamField>
+
+<ParamField path="dragListener" type="boolean" default="true">
+  Whether the item is draggable via pointer events.
+  
+  ```svelte
+  <!-- Draggable -->
+  <Reorder.Item value={item} />
+  
+  <!-- Not draggable -->
+  <Reorder.Item value={item} dragListener={false} />
+  ```
+  
+  Set to `false` to create custom drag handles.
+</ParamField>
+
+<ParamField path="dragElastic" type="number" default="0.5">
+  Elasticity when dragging. 0 = rigid, 1 = very elastic.
+  
+  ```svelte
+  <Reorder.Item value={item} dragElastic={0.3} />
+  ```
+</ParamField>
+
+<ParamField path="dragMomentum" type="boolean" default="true">
+  Whether to apply momentum when drag ends.
+  
+  ```svelte
+  <Reorder.Item value={item} dragMomentum={false} />
+  ```
+</ParamField>
+
+<ParamField path="crossfade" type="boolean" default="true">
+  Enable crossfade effect during reordering.
+  
+  ```svelte
+  <Reorder.Item value={item} crossfade={false} />
+  ```
+</ParamField>
+
+<ParamField path="ref" type="HTMLElement | null">
+  Reference to the underlying DOM element.
+  
+  ```svelte
+  <script>
+    let itemElement;
+  </script>
+  
+  <Reorder.Item bind:ref={itemElement} value={item} />
+  ```
+</ParamField>
+
+### Event Handlers
+
+<ParamField path="onDrag" type="(event: Event, info: PanInfo) => void">
+  Callback fired during dragging.
+  
+  ```svelte
+  <Reorder.Item
+    value={item}
+    onDrag={(event, info) => {
+      console.log('Dragging:', info.offset);
+    }}
+  />
+  ```
+</ParamField>
+
+<ParamField path="onDragEnd" type="(event: Event, info: PanInfo) => void">
+  Callback fired when drag ends.
+  
+  ```svelte
+  <Reorder.Item
+    value={item}
+    onDragEnd={(event, info) => {
+      console.log('Drag ended:', info.velocity);
+    }}
+  />
+  ```
+</ParamField>
+
+<ParamField path="onLayoutMeasure" type="(layout: Box) => void">
+  Callback fired when item layout is measured.
+  
+  ```svelte
+  <Reorder.Item
+    value={item}
+    onLayoutMeasure={(box) => {
+      console.log('Dimensions:', box.width, box.height);
+    }}
+  />
+  ```
+</ParamField>
+
+### Motion Props
+
+`Reorder.Item` extends `Motion` component, so it accepts all Motion props:
+
+```svelte
+<Reorder.Item
+  value={item}
+  initial={{ opacity: 0, scale: 0.8 }}
+  animate={{ opacity: 1, scale: 1 }}
+  exit={{ opacity: 0, scale: 0.8 }}
+  whileHover={{ scale: 1.05 }}
+  whileDrag={{ scale: 1.1, rotate: 5 }}
+  transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+/>
+```
+
+See [Motion API](/api/motion) for all available props.
+
+## Snippet Props
+
+`Reorder.Item` provides a children snippet with state information:
+
+```svelte
+<Reorder.Item value={item}>
+  {#snippet children(isDragging)}
+    <div class:dragging={isDragging}>
+      {item.title}
+    </div>
+  {/snippet}
+</Reorder.Item>
+```
+
+<ParamField path="isDragging" type="boolean">
+  Whether this item is currently being dragged.
+  
+  ```svelte
+  {#snippet children(isDragging)}
+    <div style={{ opacity: isDragging ? 0.5 : 1 }}>
+      {item.title}
+    </div>
+  {/snippet}
+  ```
+</ParamField>
+
+## Examples
+
+### Basic Item
+
+```svelte
+<Reorder.Item
+  value={item}
+  style={{
+    padding: '1rem',
+    backgroundColor: '#f0f0f0',
+    marginBottom: '0.5rem',
+    borderRadius: '4px',
+    cursor: 'grab'
+  }}
+>
+  {item.text}
+</Reorder.Item>
+```
+
+### With Drag State
+
+```svelte
+<Reorder.Item value={item}>
+  {#snippet children(isDragging)}
+    <div
+      style={{
+        padding: '1rem',
+        backgroundColor: isDragging ? '#3b82f6' : '#f0f0f0',
+        color: isDragging ? 'white' : 'black',
+        cursor: isDragging ? 'grabbing' : 'grab',
+        borderRadius: '4px'
+      }}
+    >
+      {item.title}
+    </div>
+  {/snippet}
+</Reorder.Item>
+```
+
+### With Hover and Drag Animations
+
+```svelte
+<Reorder.Item
+  value={item}
+  whileHover={{ scale: 1.02, backgroundColor: '#e5e7eb' }}
+  whileDrag={{
+    scale: 1.05,
+    boxShadow: '0 10px 30px rgba(0,0,0,0.2)',
+    zIndex: 10
+  }}
+  transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+  style={{
+    padding: '1rem',
+    backgroundColor: '#f9fafb',
+    borderRadius: '8px',
+    cursor: 'grab'
+  }}
+>
+  {item.text}
+</Reorder.Item>
+```
+
+### Custom Drag Handle
+
+```svelte
+<Reorder.Item value={item} dragListener={false}>
+  <div style="display: flex; align-items: center; gap: 0.5rem;">
+    <button
+      style="cursor: grab;"
+      onpointerdown={(e) => {
+        // Manually trigger drag
+        e.target.closest('li').dispatchEvent(
+          new PointerEvent('pointerdown', e)
+        );
+      }}
+    >
+      ☰
+    </button>
+    <span>{item.title}</span>
+  </div>
+</Reorder.Item>
+```
+
+### With Complex Content
+
+```svelte
+<Reorder.Item
+  value={item}
+  style={{
+    padding: '1.5rem',
+    backgroundColor: 'white',
+    border: '1px solid #e5e7eb',
+    borderRadius: '8px',
+    marginBottom: '0.75rem',
+    cursor: 'grab'
+  }}
+>
+  {#snippet children(isDragging)}
+    <div style={{ opacity: isDragging ? 0.6 : 1 }}>
+      <div style="display: flex; justify-content: space-between; align-items: start;">
+        <div>
+          <h3 style="margin: 0 0 0.5rem 0;">{item.title}</h3>
+          <p style="margin: 0; color: #6b7280; font-size: 0.875rem;">
+            {item.description}
+          </p>
+        </div>
+        <button
+          onclick={() => deleteItem(item.id)}
+          style="padding: 0.25rem 0.5rem;"
+        >
+          Delete
+        </button>
+      </div>
+    </div>
+  {/snippet}
+</Reorder.Item>
+```
+
+### With Enter/Exit Animations
+
+```svelte
+<Reorder.Item
+  value={item}
+  initial={{ opacity: 0, x: -100 }}
+  animate={{ opacity: 1, x: 0 }}
+  exit={{ opacity: 0, x: 100 }}
+  transition={{ duration: 0.3 }}
+>
+  {item.text}
+</Reorder.Item>
+```
+
+### Grid Item
+
+```svelte
+<Reorder.Item
+  value={item}
+  style={{
+    aspectRatio: '1',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#3b82f6',
+    borderRadius: '12px',
+    color: 'white',
+    cursor: 'grab',
+    fontSize: '1.5rem',
+    fontWeight: 'bold'
+  }}
+  whileHover={{ scale: 1.05 }}
+  whileDrag={{ scale: 1.1, rotate: 5 }}
+>
+  {item.label}
+</Reorder.Item>
+```
+
+### With Drag Callbacks
+
+```svelte
+<script>
+  function handleDragStart(item) {
+    console.log('Started dragging:', item);
+  }
+  
+  function handleDrag(item, info) {
+    console.log('Dragging:', item, 'offset:', info.offset);
+  }
+  
+  function handleDragEnd(item, info) {
+    console.log('Drag ended:', item, 'velocity:', info.velocity);
+  }
+</script>
+
+<Reorder.Item
+  value={item}
+  onDrag={(event, info) => handleDrag(item, info)}
+  onDragEnd={(event, info) => handleDragEnd(item, info)}
+>
+  {item.text}
+</Reorder.Item>
+```
+
+### Performance Optimized
+
+```svelte
+<Reorder.Item
+  value={item}
+  layout="position"  <!-- Only animate position -->
+  dragElastic={0.2}  <!-- Less elastic for snappier feel -->
+  crossfade={false}  <!-- Disable crossfade for better performance -->
+  transition={{
+    type: 'spring',
+    stiffness: 500,
+    damping: 35,
+    mass: 0.5  <!-- Lighter for faster animation -->
+  }}
+>
+  {item.text}
+</Reorder.Item>
+```
+
+## Best Practices
+
+1. **Provide unique values**: Each item must have a unique value:
+   ```svelte
+   {#each items as item (item.id)}
+     <Reorder.Item value={item} />
+   {/each}
+   ```
+
+2. **Use cursor feedback**: Help users understand items are draggable:
+   ```svelte
+   style={{ cursor: 'grab' }}
+   ```
+
+3. **Optimize layout animations**: Use `layout="position"` when size doesn't change:
+   ```svelte
+   <Reorder.Item layout="position" />
+   ```
+
+4. **Visual feedback during drag**: Use `whileDrag` or `isDragging`:
+   ```svelte
+   whileDrag={{ scale: 1.05, boxShadow: '...' }}
+   ```
+
+5. **Consistent spacing**: Use margins/gaps consistently:
+   ```svelte
+   <Reorder.Group style={{ gap: '0.5rem' }} />
+   ```
+
+## Accessibility
+
+Make reorder items accessible:
+
+```svelte
+<Reorder.Item
+  value={item}
+  role="listitem"
+  tabindex="0"
+  aria-label="Reorder {item.title} by dragging"
+  onkeydown={(e) => {
+    // Handle keyboard reordering
+    if (e.key === 'ArrowUp') {
+      // Move up
+    } else if (e.key === 'ArrowDown') {
+      // Move down
+    }
+  }}
+>
+  {item.title}
+</Reorder.Item>
+```
+
+## Common Patterns
+
+### Conditional Dragging
+
+```svelte
+<Reorder.Item
+  value={item}
+  dragListener={!item.locked}
+  style={{
+    cursor: item.locked ? 'not-allowed' : 'grab',
+    opacity: item.locked ? 0.6 : 1
+  }}
+>
+  {item.locked ? '🔒' : '☰'} {item.text}
+</Reorder.Item>
+```
+
+### Different Styles Per State
+
+```svelte
+<Reorder.Item value={item}>
+  {#snippet children(isDragging)}
+    <div
+      class="item"
+      class:dragging={isDragging}
+      class:completed={item.completed}
+    >
+      {item.text}
+    </div>
+  {/snippet}
+</Reorder.Item>
+
+<style>
+  .item {
+    transition: background-color 0.2s;
+  }
+  .item.dragging {
+    background-color: #3b82f6;
+    color: white;
+  }
+  .item.completed {
+    text-decoration: line-through;
+    opacity: 0.6;
+  }
+</style>
+```
+
+## Type Definitions
+
+```typescript
+interface GroupItemProps<V> extends MotionProps {
+  /** The value this item represents */
+  value: V;
+  
+  /** Layout animation mode */
+  layout?: true | 'position';
+  
+  /** Drag direction */
+  drag?: boolean | 'x' | 'y';
+  
+  /** Enable drag listeners */
+  dragListener?: boolean;
+  
+  /** Drag elasticity (0-1) */
+  dragElastic?: number;
+  
+  /** Enable drag momentum */
+  dragMomentum?: boolean;
+  
+  /** Enable crossfade */
+  crossfade?: boolean;
+  
+  /** HTML element to render */
+  as?: string;
+  
+  /** Reference to the element */
+  ref?: HTMLElement | null;
+  
+  /** Drag callback */
+  onDrag?: (event: Event, info: PanInfo) => void;
+  
+  /** Drag end callback */
+  onDragEnd?: (event: Event, info: PanInfo) => void;
+  
+  /** Layout measure callback */
+  onLayoutMeasure?: (layout: Box) => void;
+}
+
+interface PanInfo {
+  offset: { x: number; y: number };
+  delta: { x: number; y: number };
+  velocity: { x: number; y: number };
+  point: { x: number; y: number };
+}
+```

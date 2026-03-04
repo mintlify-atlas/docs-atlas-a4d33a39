@@ -1,0 +1,335 @@
+---
+title: useTransform
+description: Transform MotionValue outputs by mapping values or applying custom functions
+---
+
+`useTransform` creates a new MotionValue that transforms the output of one or more MotionValues. It can map values through ranges or apply custom transformation functions.
+
+## Import
+
+```javascript
+import { useTransform } from 'motion-sv'
+```
+
+## Function Signatures
+
+### Range Mapping
+
+```typescript
+function useTransform<O>(
+  value: MotionValue<number>,
+  inputRange: number[],
+  outputRange: O[],
+  options?: TransformOptions<O>
+): MotionValue<O>
+```
+
+### Single Value Transform
+
+```typescript
+function useTransform<I, O>(
+  input: MotionValue<I>,
+  transformer: (value: I) => O
+): MotionValue<O>
+```
+
+### Multiple Value Transform
+
+```typescript
+function useTransform<I, O>(
+  inputs: MotionValue<I>[],
+  transformer: (values: I[]) => O
+): MotionValue<O>
+```
+
+### Reactive Transform
+
+```typescript
+function useTransform<O>(
+  transformer: () => O
+): MotionValue<O>
+```
+
+## Parameters
+
+### Range Mapping
+
+<ParamField path="value" type="MotionValue<number>" required>
+  The MotionValue to transform
+</ParamField>
+
+<ParamField path="inputRange" type="number[]" required>
+  A linear series of numbers (all increasing or all decreasing)
+</ParamField>
+
+<ParamField path="outputRange" type="O[]" required>
+  Values to map to. Must be same length as inputRange. Can be numbers, colors, or strings.
+</ParamField>
+
+<ParamField path="options" type="TransformOptions<O>">
+  - `clamp`: boolean - Clamp values to within the given range (default: true)
+  - `ease`: EasingFunction[] - Easing functions for interpolations
+</ParamField>
+
+### Function Transform
+
+<ParamField path="input" type="MotionValue<I> | MotionValue<I>[]" required>
+  Single MotionValue or array of MotionValues to transform
+</ParamField>
+
+<ParamField path="transformer" type="(value: I) => O | (values: I[]) => O" required>
+  Function that transforms input value(s) to output value
+</ParamField>
+
+## Returns
+
+Returns a new `MotionValue<O>` that updates automatically when input values change.
+
+## Usage
+
+### Range Mapping
+
+Map a MotionValue through input and output ranges:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useTransform } from 'motion-sv'
+
+const x = useMotionValue(0)
+
+// Map x from [-200, -100, 100, 200] to opacity [0, 1, 1, 0]
+const opacity = useTransform(
+  x,
+  [-200, -100, 100, 200],
+  [0, 1, 1, 0]
+)
+</script>
+
+<Motion 
+  animate={{ x: 200 }}
+  style={{ x, opacity }}
+/>
+```
+
+### Color Transformation
+
+Transform values to colors:
+
+```svelte
+<script>
+import { Motion, useScroll, useTransform } from 'motion-sv'
+
+const { scrollYProgress } = useScroll()
+
+const backgroundColor = useTransform(
+  scrollYProgress,
+  [0, 0.5, 1],
+  ['#ff0000', '#00ff00', '#0000ff']
+)
+</script>
+
+<Motion style={{ backgroundColor }} />
+```
+
+### Function Transform
+
+Apply a custom function to transform values:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useTransform } from 'motion-sv'
+
+const x = useMotionValue(10)
+
+// Double the value
+const y = useTransform(x, (value) => value * 2)
+
+// Format as text
+const display = useTransform(x, (value) => `${value}px`)
+</script>
+
+<Motion style={{ x, y }} />
+<p>X: {display.get()}</p>
+```
+
+### Combining Multiple Values
+
+Transform multiple MotionValues together:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useTransform } from 'motion-sv'
+
+const x = useMotionValue(0)
+const y = useMotionValue(0)
+
+// Calculate distance from origin
+const distance = useTransform(
+  [x, y],
+  ([latestX, latestY]) => Math.sqrt(latestX ** 2 + latestY ** 2)
+)
+
+// Calculate angle
+const angle = useTransform(
+  [x, y],
+  ([latestX, latestY]) => Math.atan2(latestY, latestX) * (180 / Math.PI)
+)
+</script>
+
+<Motion style={{ x, y }} />
+<p>Distance: {distance.get().toFixed(2)}</p>
+<p>Angle: {angle.get().toFixed(2)}°</p>
+```
+
+### Reactive State Transform
+
+Transform reactive Svelte state into a MotionValue:
+
+```svelte
+<script>
+import { Motion, useTransform } from 'motion-sv'
+
+let count = $state(0)
+
+// Create MotionValue that tracks reactive state
+const transform = useTransform(() => count)
+</script>
+
+<Motion style={{ x: transform }} />
+<button onclick={() => count += 10}>Increment</button>
+```
+
+### Complex Transformations
+
+Chain multiple transformations:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useTransform } from 'motion-sv'
+
+const scrollY = useMotionValue(0)
+
+// First transformation: scale based on scroll
+const scale = useTransform(
+  scrollY,
+  [0, 300],
+  [1, 0.5]
+)
+
+// Second transformation: rotate based on scale
+const rotate = useTransform(
+  scale,
+  [0.5, 1],
+  [180, 0]
+)
+</script>
+
+<Motion style={{ scale, rotate }} />
+```
+
+## Use Cases
+
+### Parallax Scrolling
+
+Create depth effects with different scroll speeds:
+
+```svelte
+<script>
+import { Motion, useScroll, useTransform } from 'motion-sv'
+
+const { scrollY } = useScroll()
+
+const y1 = useTransform(scrollY, (value) => value * 0.5)
+const y2 = useTransform(scrollY, (value) => value * 0.2)
+</script>
+
+<Motion.div style={{ y: y1 }}>Fast layer</Motion.div>
+<Motion.div style={{ y: y2 }}>Slow layer</Motion.div>
+```
+
+### Progress Indicators
+
+Map scroll progress to visual indicators:
+
+```svelte
+<script>
+import { Motion, useScroll, useTransform } from 'motion-sv'
+
+const { scrollYProgress } = useScroll()
+
+const width = useTransform(scrollYProgress, [0, 1], ['0%', '100%'])
+const opacity = useTransform(scrollYProgress, [0, 0.2, 0.8, 1], [0, 1, 1, 0])
+</script>
+
+<Motion.div 
+  style={{ width, opacity }}
+  class="progress-bar"
+/>
+```
+
+### Mouse-Following Effects
+
+Create elements that respond to cursor position:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useTransform } from 'motion-sv'
+
+const mouseX = useMotionValue(0)
+const mouseY = useMotionValue(0)
+
+// Center-based rotation
+const rotateX = useTransform(mouseY, [0, window.innerHeight], [10, -10])
+const rotateY = useTransform(mouseX, [0, window.innerWidth], [-10, 10])
+
+function handleMouseMove(e) {
+  mouseX.set(e.clientX)
+  mouseY.set(e.clientY)
+}
+</script>
+
+<svelte:window onmousemove={handleMouseMove} />
+
+<Motion style={{ rotateX, rotateY }} />
+```
+
+## Options
+
+### Clamping
+
+Control whether values are clamped to the output range:
+
+```svelte
+<script>
+const opacity = useTransform(
+  x,
+  [0, 100],
+  [0, 1],
+  { clamp: false } // Allow values outside 0-1
+)
+</script>
+```
+
+### Easing
+
+Apply easing to interpolations:
+
+```svelte
+<script>
+import { easeInOut } from 'framer-motion/dom'
+
+const y = useTransform(
+  x,
+  [0, 100, 200],
+  [0, 50, 100],
+  { ease: [easeInOut, easeInOut] }
+)
+</script>
+```
+
+## Related
+
+- [useMotionValue](/hooks/use-motion-value) - Create MotionValues
+- [useSpring](/hooks/use-spring) - Add spring physics
+- [useScroll](/hooks/use-scroll) - Track scroll position
+- [useComputed](/hooks/use-computed) - Compute values from reactive state

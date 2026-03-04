@@ -1,0 +1,394 @@
+---
+title: MotionConfig
+description: Set default animation configuration for all child motion components
+---
+
+`MotionConfig` provides a way to set default animation settings that apply to all child `motion` components. This is useful for establishing consistent animation behavior across your application or within specific sections.
+
+## Import
+
+```svelte
+import { MotionConfig } from 'motion-sv';
+```
+
+## Basic Usage
+
+```svelte
+<script>
+import { motion, MotionConfig } from 'motion-sv';
+</script>
+
+<MotionConfig transition={{ duration: 0.5, ease: 'easeInOut' }}>
+  <!-- All child motion components will use this transition by default -->
+  <motion.div animate={{ x: 100 }} />
+  <motion.button whileHover={{ scale: 1.1 }} />
+  <motion.p animate={{ opacity: 0.8 }} />
+</MotionConfig>
+```
+
+## Props
+
+<ParamField path="transition" type="Transition">
+  Default transition settings for all animations within this config scope.
+  
+  ```svelte
+  <MotionConfig transition={{ type: 'spring', stiffness: 400, damping: 30 }}>
+    <motion.div animate={{ rotate: 180 }} />
+  </MotionConfig>
+  ```
+</ParamField>
+
+<ParamField path="reducedMotion" type="'user' | 'never' | 'always'">
+  Controls motion reduction behavior based on user preferences.
+  
+  - `'user'` - Respect the user's prefers-reduced-motion setting (default)
+  - `'never'` - Always show full animations
+  - `'always'` - Always reduce motion (useful for testing)
+  
+  ```svelte
+  <MotionConfig reducedMotion="user">
+    <!-- Animations respect user's system preferences -->
+  </MotionConfig>
+  ```
+</ParamField>
+
+<ParamField path="nonce" type="string">
+  Custom nonce for Content Security Policy (CSP) compliance with inline styles.
+  
+  ```svelte
+  <MotionConfig nonce="abc123">
+    <!-- All inline styles will include this nonce -->
+  </MotionConfig>
+  ```
+</ParamField>
+
+<ParamField path="inViewOptions" type="InViewOptions">
+  Default options for the inView prop on all child motion components.
+  
+  ```svelte
+  <MotionConfig inViewOptions={{ once: true, amount: 0.5 }}>
+    <motion.div whileInView={{ opacity: 1 }} />
+  </MotionConfig>
+  ```
+</ParamField>
+
+## Usage Patterns
+
+### Global Animation Settings
+
+Set up app-wide animation defaults:
+
+```svelte
+<!-- +layout.svelte -->
+<script>
+import { MotionConfig } from 'motion-sv';
+
+const globalTransition = {
+  type: 'spring',
+  stiffness: 300,
+  damping: 30
+};
+</script>
+
+<MotionConfig transition={globalTransition} reducedMotion="user">
+  <slot />
+</MotionConfig>
+```
+
+### Section-specific Settings
+
+Different animation styles for different sections:
+
+```svelte
+<script>
+import { motion, MotionConfig } from 'motion-sv';
+</script>
+
+<!-- Bouncy animations in hero section -->
+<MotionConfig transition={{ type: 'spring', bounce: 0.4 }}>
+  <section class="hero">
+    <motion.h1 initial={{ y: 50 }} animate={{ y: 0 }}>
+      Welcome
+    </motion.h1>
+  </section>
+</MotionConfig>
+
+<!-- Smooth animations in content section -->
+<MotionConfig transition={{ duration: 0.8, ease: 'easeOut' }}>
+  <section class="content">
+    <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+      Content here
+    </motion.p>
+  </section>
+</MotionConfig>
+```
+
+### Nested Configuration
+
+Inner configs override outer configs:
+
+```svelte
+<MotionConfig transition={{ duration: 1 }}>
+  <motion.div animate={{ x: 100 }} />
+  <!-- Uses 1s duration -->
+  
+  <MotionConfig transition={{ duration: 0.3 }}>
+    <motion.div animate={{ x: 100 }} />
+    <!-- Uses 0.3s duration -->
+  </MotionConfig>
+</MotionConfig>
+```
+
+### Accessibility with Reduced Motion
+
+Respect user motion preferences:
+
+```svelte
+<script>
+import { motion, MotionConfig } from 'motion-sv';
+
+// Could come from user settings
+let userPrefersReducedMotion = $state(false);
+</script>
+
+<MotionConfig reducedMotion={userPrefersReducedMotion ? 'always' : 'never'}>
+  <motion.div
+    animate={{ scale: [1, 1.2, 1] }}
+    transition={{ repeat: Infinity, duration: 2 }}
+  >
+    Pulsing element (respects user preference)
+  </motion.div>
+</MotionConfig>
+```
+
+### Scroll Animation Defaults
+
+Set consistent inView behavior:
+
+```svelte
+<MotionConfig
+  inViewOptions={{
+    once: true,        // Only animate once
+    amount: 0.3,       // Trigger when 30% visible
+    margin: '0px 0px -100px 0px'  // Trigger earlier
+  }}
+>
+  <motion.div
+    initial={{ opacity: 0, y: 50 }}
+    whileInView={{ opacity: 1, y: 0 }}
+  >
+    Scroll content 1
+  </motion.div>
+  
+  <motion.div
+    initial={{ opacity: 0, y: 50 }}
+    whileInView={{ opacity: 1, y: 0 }}
+  >
+    Scroll content 2
+  </motion.div>
+</MotionConfig>
+```
+
+### Performance Mode
+
+Use simpler animations on lower-end devices:
+
+```svelte
+<script>
+import { motion, MotionConfig } from 'motion-sv';
+import { browser } from '$app/environment';
+
+let isLowEndDevice = $state(false);
+
+if (browser) {
+  // Simple device detection
+  isLowEndDevice = navigator.hardwareConcurrency <= 4;
+}
+
+const fastTransition = { duration: 0.2, ease: 'linear' };
+const smoothTransition = { type: 'spring', stiffness: 300, damping: 30 };
+</script>
+
+<MotionConfig transition={isLowEndDevice ? fastTransition : smoothTransition}>
+  <motion.div animate={{ x: 100 }} />
+</MotionConfig>
+```
+
+### Theme-based Animation
+
+Different animations for light/dark themes:
+
+```svelte
+<script>
+import { motion, MotionConfig } from 'motion-sv';
+
+let theme = $state('light');
+
+const lightThemeTransition = {
+  type: 'spring',
+  stiffness: 400,
+  damping: 25
+};
+
+const darkThemeTransition = {
+  type: 'tween',
+  duration: 0.4,
+  ease: 'easeInOut'
+};
+</script>
+
+<MotionConfig
+  transition={theme === 'light' ? lightThemeTransition : darkThemeTransition}
+>
+  <motion.div class="card" layout>
+    Content adapts animation to theme
+  </motion.div>
+</MotionConfig>
+
+<button onclick={() => theme = theme === 'light' ? 'dark' : 'light'}>
+  Toggle Theme
+</button>
+```
+
+### Component Library Defaults
+
+Establish consistent defaults for reusable components:
+
+```svelte
+<!-- Button.svelte -->
+<script>
+import { motion, MotionConfig } from 'motion-sv';
+
+let { variant = 'primary', children } = $props();
+
+const buttonTransition = {
+  type: 'spring',
+  stiffness: 500,
+  damping: 30
+};
+</script>
+
+<MotionConfig transition={buttonTransition}>
+  <motion.button
+    whileHover={{ scale: 1.05 }}
+    whilePress={{ scale: 0.95 }}
+    class={variant}
+  >
+    {@render children()}
+  </motion.button>
+</MotionConfig>
+```
+
+### Testing Configuration
+
+Disable animations in tests:
+
+```svelte
+<script>
+import { motion, MotionConfig } from 'motion-sv';
+import { browser } from '$app/environment';
+
+const isTest = !browser || import.meta.env.MODE === 'test';
+</script>
+
+<MotionConfig
+  reducedMotion={isTest ? 'always' : 'user'}
+  transition={{ duration: isTest ? 0 : undefined }}
+>
+  <slot />
+</MotionConfig>
+```
+
+## Configuration Hierarchy
+
+Motion config follows a hierarchy where inner configs override outer ones:
+
+```svelte
+<MotionConfig transition={{ duration: 2 }}>  <!-- Level 1 -->
+  <motion.div animate={{ x: 100 }} />
+  <!-- Uses duration: 2 -->
+  
+  <MotionConfig transition={{ duration: 1 }}>  <!-- Level 2 -->
+    <motion.div animate={{ x: 100 }} />
+    <!-- Uses duration: 1 -->
+    
+    <MotionConfig transition={{ type: 'spring' }}>  <!-- Level 3 -->
+      <motion.div animate={{ x: 100 }} />
+      <!-- Uses type: 'spring', inherits duration: 1 from parent -->
+    </MotionConfig>
+  </MotionConfig>
+  
+  <motion.div
+    animate={{ x: 100 }}
+    transition={{ duration: 0.5 }}
+  />
+  <!-- Component-level prop overrides config, uses duration: 0.5 -->
+</MotionConfig>
+```
+
+## Override Behavior
+
+Component props always override config:
+
+```svelte
+<MotionConfig transition={{ duration: 1, ease: 'linear' }}>
+  <!-- Uses config: 1s, linear -->
+  <motion.div animate={{ x: 100 }} />
+  
+  <!-- Overrides duration only, keeps ease from config -->
+  <motion.div
+    animate={{ x: 100 }}
+    transition={{ duration: 0.3 }}
+  />
+  
+  <!-- Completely overrides config -->
+  <motion.div
+    animate={{ x: 100 }}
+    transition={{ type: 'spring', stiffness: 500 }}
+  />
+</MotionConfig>
+```
+
+## CSP Compliance
+
+When using Content Security Policy, provide a nonce:
+
+```svelte
+<script>
+import { MotionConfig } from 'motion-sv';
+
+// In SvelteKit, you might get this from page data
+let { data } = $props();
+const { nonce } = data;
+</script>
+
+<MotionConfig {nonce}>
+  <slot />
+</MotionConfig>
+```
+
+## When to Use
+
+- **Global defaults**: Set app-wide animation behavior
+- **Section theming**: Different animation styles for different page sections
+- **Accessibility**: Respect user motion preferences
+- **Performance**: Adjust animations based on device capabilities
+- **Component libraries**: Establish consistent defaults for reusable components
+- **Testing**: Disable or speed up animations in test environments
+- **Responsive animations**: Different animation styles for mobile vs desktop
+- **Theme integration**: Coordinate animations with visual themes
+
+## Best Practices
+
+1. **Start broad, refine specific**: Set general defaults at the root, override where needed
+2. **Respect user preferences**: Always consider `reducedMotion` for accessibility
+3. **Test both states**: Verify animations work with both full and reduced motion
+4. **Document overrides**: Make it clear when component props should override config
+5. **Performance first**: Use config to optimize animations on lower-end devices
+6. **Consistent transitions**: Establish transition presets for common use cases
+
+## Related Components
+
+- [motion](/components/motion) - The core animation component
+- [LazyMotion](/components/lazy-motion) - Reduce bundle size with code splitting
+- [AnimatePresence](/components/animate-presence) - Animate components entering and exiting

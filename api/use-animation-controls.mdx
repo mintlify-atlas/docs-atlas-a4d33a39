@@ -1,0 +1,348 @@
+---
+title: 'useAnimationControls'
+description: 'Manually control animations on motion components with start, stop, and set methods'
+---
+
+`useAnimationControls` creates an `AnimationControls` object that can be used to manually start, stop, and sequence animations on one or more motion components.
+
+## Import
+
+```svelte
+import { useAnimationControls } from 'motion-sv'
+```
+
+## Usage
+
+Pass the controls to the `animate` prop of motion components, then use the control methods to trigger animations:
+
+```svelte
+<script>
+  import { motion, useAnimationControls } from 'motion-sv'
+  
+  const controls = useAnimationControls()
+
+  function startAnimation() {
+    controls.start({
+      x: 100,
+      transition: { duration: 0.5 }
+    })
+  }
+</script>
+
+<button onclick={startAnimation}>Animate</button>
+<motion.div animate={controls}>I will move</motion.div>
+```
+
+## Return value
+
+`useAnimationControls` returns an `AnimationControls` object with the following methods:
+
+### `start(definition, transitionOverride?)`
+
+Starts an animation on all linked components. Returns a `Promise` that resolves when all animations complete.
+
+**Parameters:**
+- `definition`: Properties or variant label to animate to
+- `transitionOverride` (optional): Override the transition configuration
+
+```svelte
+// Animate to specific values
+controls.start({ x: 0, opacity: 1 })
+
+// Animate to a variant
+controls.start('visible')
+
+// Override transition
+controls.start({ x: 100 }, { duration: 2, ease: 'easeOut' })
+```
+
+Source: [animation-controls.ts:41-58](~/workspace/source/packages/motion-sv/src/lib/animation/hooks/animation-controls.ts:41)
+
+### `set(definition)`
+
+Instantly sets properties without animation:
+
+```svelte
+// Set specific values
+controls.set({ opacity: 0 })
+
+// Set to a variant
+controls.set('hidden')
+```
+
+Source: [animation-controls.ts:60-68](~/workspace/source/packages/motion-sv/src/lib/animation/hooks/animation-controls.ts:60)
+
+### `stop()`
+
+Stops all running animations on linked components:
+
+```svelte
+controls.stop()
+```
+
+Source: [animation-controls.ts:70-74](~/workspace/source/packages/motion-sv/src/lib/animation/hooks/animation-controls.ts:70)
+
+## Examples
+
+### Basic control
+
+Control a single component's animation:
+
+```svelte
+<script>
+  import { motion, useAnimationControls } from 'motion-sv'
+  
+  const controls = useAnimationControls()
+
+  function slideIn() {
+    controls.start({ x: 0, opacity: 1 })
+  }
+  
+  function slideOut() {
+    controls.start({ x: -100, opacity: 0 })
+  }
+</script>
+
+<div>
+  <button onclick={slideIn}>Slide In</button>
+  <button onclick={slideOut}>Slide Out</button>
+</div>
+
+<motion.div 
+  animate={controls}
+  initial={{ x: -100, opacity: 0 }}
+>
+  Controlled animation
+</motion.div>
+```
+
+### Multiple components
+
+Control multiple components simultaneously:
+
+```svelte
+<script>
+  import { motion, useAnimationControls } from 'motion-sv'
+  
+  const controls = useAnimationControls()
+
+  async function staggerIn() {
+    await controls.start({ opacity: 1, y: 0 })
+  }
+</script>
+
+<button onclick={staggerIn}>Animate All</button>
+
+<motion.div animate={controls} initial={{ opacity: 0, y: 20 }}>
+  Item 1
+</motion.div>
+<motion.div animate={controls} initial={{ opacity: 0, y: 20 }}>
+  Item 2
+</motion.div>
+<motion.div animate={controls} initial={{ opacity: 0, y: 20 }}>
+  Item 3
+</motion.div>
+```
+
+### Using variants
+
+Animate components to predefined variants:
+
+```svelte
+<script>
+  import { motion, useAnimationControls } from 'motion-sv'
+  
+  const controls = useAnimationControls()
+  
+  const variants = {
+    hidden: { opacity: 0, scale: 0.8 },
+    visible: { 
+      opacity: 1, 
+      scale: 1,
+      transition: { duration: 0.5 }
+    }
+  }
+
+  function show() {
+    controls.start('visible')
+  }
+  
+  function hide() {
+    controls.start('hidden')
+  }
+</script>
+
+<button onclick={show}>Show</button>
+<button onclick={hide}>Hide</button>
+
+<motion.div 
+  animate={controls}
+  variants={variants}
+  initial="hidden"
+>
+  Toggle visibility
+</motion.div>
+```
+
+### Sequence animations
+
+Chain animations together using async/await:
+
+```svelte
+<script>
+  import { motion, useAnimationControls } from 'motion-sv'
+  
+  const controls = useAnimationControls()
+
+  async function sequence() {
+    // Scale up
+    await controls.start({ scale: 1.2 })
+    
+    // Rotate
+    await controls.start({ rotate: 180 })
+    
+    // Return to normal
+    await controls.start({ scale: 1, rotate: 0 })
+  }
+</script>
+
+<button onclick={sequence}>Run Sequence</button>
+
+<motion.div animate={controls}>
+  Watch me transform!
+</motion.div>
+```
+
+### Dynamic control based on state
+
+React to state changes and control animations:
+
+```svelte
+<script>
+  import { motion, useAnimationControls } from 'motion-sv'
+  
+  let isLoading = $state(false)
+  const controls = useAnimationControls()
+
+  async function handleSubmit() {
+    isLoading = true
+    
+    // Pulse animation while loading
+    const pulseAnimation = async () => {
+      while (isLoading) {
+        await controls.start({ scale: 1.1 })
+        await controls.start({ scale: 1 })
+      }
+    }
+    
+    pulseAnimation()
+    
+    // Simulate API call
+    await fetch('/api/submit')
+    
+    isLoading = false
+    controls.set({ scale: 1 })
+  }
+</script>
+
+<motion.button 
+  animate={controls}
+  onclick={handleSubmit}
+  disabled={isLoading}
+>
+  {isLoading ? 'Loading...' : 'Submit'}
+</motion.button>
+```
+
+### Stop animations
+
+Cancel running animations when needed:
+
+```svelte
+<script>
+  import { motion, useAnimationControls } from 'motion-sv'
+  
+  const controls = useAnimationControls()
+
+  function startLongAnimation() {
+    controls.start(
+      { x: 1000 },
+      { duration: 10 }
+    )
+  }
+  
+  function stopAnimation() {
+    controls.stop()
+  }
+</script>
+
+<button onclick={startLongAnimation}>Start Long Animation</button>
+<button onclick={stopAnimation}>Stop</button>
+
+<motion.div animate={controls}>
+  I can be stopped mid-animation
+</motion.div>
+```
+
+## Important notes
+
+<Warning>
+  Controls must be called after the component has mounted. Calling `start`, `set`, or `stop` before mount will throw an error:
+  
+  ```
+  controls.start() should only be called after a component has mounted.
+  Consider calling within a useEffect hook.
+  ```
+</Warning>
+
+The hook automatically handles mounting and cleanup:
+
+```typescript
+export function useAnimationControls() {
+  const controls = animationControls()
+  $effect(() => {
+    return controls.mount()
+  })
+  return controls
+}
+```
+
+Source: [use-animation-controls.svelte.ts:30-36](~/workspace/source/packages/motion-sv/src/lib/animation/hooks/use-animation-controls.svelte.ts:30)
+
+## Use cases
+
+- **User interactions**: Trigger animations in response to clicks, form submissions, or other events
+- **State-based animations**: Animate components based on application state changes
+- **Multiple component control**: Synchronize animations across multiple components
+- **Animation sequences**: Create complex, multi-step animation choreography
+- **Conditional animations**: Apply different animations based on runtime conditions
+- **Start/stop control**: Cancel or interrupt animations in progress
+
+## TypeScript
+
+```typescript
+import type { AnimationControls } from 'motion-sv'
+
+interface AnimationControls {
+  start: (
+    definition: Options['animate'], 
+    transitionOverride?: Options['transition']
+  ) => Promise<any>
+  
+  set: (definition: Options['animate']) => void
+  
+  stop: () => void
+  
+  subscribe: (state: MotionState) => () => void
+  
+  mount: () => () => void
+}
+```
+
+Source: [types.ts:23-88](~/workspace/source/packages/motion-sv/src/lib/animation/types.ts:23)
+
+## See also
+
+- [useAnimate](/hooks/use-animate) - For animating elements outside of motion components
+- [Variants](/concepts/animations) - Learn about animation variants
+- [Animation concepts](/concepts/animations) - Understand declarative animations

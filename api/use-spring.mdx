@@ -1,0 +1,327 @@
+---
+title: useSpring
+description: Create a MotionValue that animates to its target with spring physics
+---
+
+`useSpring` creates a MotionValue that automatically animates to new values using spring physics. It can work standalone or follow another MotionValue.
+
+## Import
+
+```javascript
+import { useSpring } from 'motion-sv'
+```
+
+## Function Signatures
+
+```typescript
+function useSpring(
+  source: number | string,
+  config?: MaybeGetter<SpringOptions>
+): MotionValue<number | string>
+
+function useSpring(
+  source: MotionValue<number | string>,
+  config?: MaybeGetter<SpringOptions>
+): MotionValue<number | string>
+```
+
+## Parameters
+
+<ParamField path="source" type="number | string | MotionValue" required>
+  Initial value or MotionValue to follow. When a MotionValue is provided, the spring will track its changes.
+</ParamField>
+
+<ParamField path="config" type="MaybeGetter<SpringOptions>">
+  Spring physics configuration. Can be a static object or a getter function that returns config.
+  
+  Options:
+  - `stiffness`: number (default: 100) - Spring stiffness
+  - `damping`: number (default: 10) - Spring damping/friction
+  - `mass`: number (default: 1.0) - Spring mass
+  - `restDelta`: number (default: 0.001) - End animation if distance to target is below this
+  - `restSpeed`: number (default: 0.01) - End animation if speed is below this
+</ParamField>
+
+## Returns
+
+Returns a `MotionValue` that animates with spring physics whenever its value changes.
+
+## Usage
+
+### Standalone Spring
+
+Create a spring that animates when you set new values:
+
+```svelte
+<script>
+import { Motion, useSpring } from 'motion-sv'
+
+const x = useSpring(0, { stiffness: 300, damping: 30 })
+
+function move() {
+  x.set(100)
+}
+</script>
+
+<Motion style={{ x }} />
+<button onclick={move}>Animate</button>
+```
+
+### Following Another MotionValue
+
+Create a spring that follows another value:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useSpring } from 'motion-sv'
+
+const x = useMotionValue(0)
+const springX = useSpring(x, { stiffness: 100, damping: 20 })
+
+// springX will smoothly follow x with spring physics
+</script>
+
+<Motion style={{ x }} />
+<Motion style={{ x: springX }} />
+```
+
+### Smooth Mouse Following
+
+Create smooth cursor-following effects:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useSpring } from 'motion-sv'
+
+const mouseX = useMotionValue(0)
+const mouseY = useMotionValue(0)
+
+const springX = useSpring(mouseX, { stiffness: 150, damping: 30 })
+const springY = useSpring(mouseY, { stiffness: 150, damping: 30 })
+
+function handleMouseMove(e) {
+  mouseX.set(e.clientX)
+  mouseY.set(e.clientY)
+}
+</script>
+
+<svelte:window onmousemove={handleMouseMove} />
+
+<Motion.div 
+  style={{ x: springX, y: springY }}
+  class="cursor-follower"
+/>
+```
+
+### Spring Configuration
+
+Adjust spring physics for different feels:
+
+```svelte
+<script>
+import { Motion, useSpring } from 'motion-sv'
+
+// Bouncy spring
+const bouncy = useSpring(0, {
+  stiffness: 400,
+  damping: 10
+})
+
+// Smooth spring
+const smooth = useSpring(0, {
+  stiffness: 100,
+  damping: 30
+})
+
+// Slow spring
+const slow = useSpring(0, {
+  stiffness: 50,
+  damping: 20,
+  mass: 2
+})
+</script>
+
+<Motion style={{ x: bouncy }} />
+<Motion style={{ x: smooth }} />
+<Motion style={{ x: slow }} />
+```
+
+### Reactive Configuration
+
+Dynamically change spring configuration:
+
+```svelte
+<script>
+import { Motion, useSpring } from 'motion-sv'
+
+let stiffness = $state(100)
+let damping = $state(10)
+
+const x = useSpring(0, () => ({
+  stiffness,
+  damping
+}))
+</script>
+
+<Motion style={{ x }} />
+
+<label>
+  Stiffness:
+  <input type="range" min="10" max="500" bind:value={stiffness} />
+</label>
+
+<label>
+  Damping:
+  <input type="range" min="1" max="50" bind:value={damping} />
+</label>
+```
+
+## Use Cases
+
+### Smooth Dragging
+
+Add springy resistance to drag interactions:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useSpring } from 'motion-sv'
+
+const dragX = useMotionValue(0)
+const springX = useSpring(dragX, {
+  stiffness: 200,
+  damping: 30
+})
+</script>
+
+<Motion
+  drag="x"
+  style={{ x: springX }}
+  ondrag={(_, { point }) => dragX.set(point.x)}
+/>
+```
+
+### Smooth Scroll Effects
+
+Smooth out scroll-based animations:
+
+```svelte
+<script>
+import { Motion, useScroll, useSpring } from 'motion-sv'
+
+const { scrollY } = useScroll()
+const smoothScrollY = useSpring(scrollY, {
+  stiffness: 100,
+  damping: 30
+})
+
+const y = useTransform(smoothScrollY, (value) => value * 0.5)
+</script>
+
+<Motion style={{ y }} />
+```
+
+### Value Transitions
+
+Smooth transitions between discrete values:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useSpring } from 'motion-sv'
+
+let count = $state(0)
+const target = useMotionValue(0)
+const display = useSpring(target, { stiffness: 100, damping: 20 })
+
+$effect(() => {
+  target.set(count)
+})
+</script>
+
+<p>{Math.round(display.get())}</p>
+<button onclick={() => count += 10}>+10</button>
+```
+
+### Elastic UI Elements
+
+Create UI that responds with spring physics:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useSpring } from 'motion-sv'
+
+const scale = useMotionValue(1)
+const springScale = useSpring(scale, {
+  stiffness: 400,
+  damping: 15
+})
+
+function handleHoverStart() {
+  scale.set(1.2)
+}
+
+function handleHoverEnd() {
+  scale.set(1)
+}
+</script>
+
+<Motion
+  style={{ scale: springScale }}
+  onpointerenter={handleHoverStart}
+  onpointerleave={handleHoverEnd}
+/>
+```
+
+### Connected Springs
+
+Chain multiple springs together:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useSpring } from 'motion-sv'
+
+const x = useMotionValue(0)
+const spring1 = useSpring(x, { stiffness: 200, damping: 20 })
+const spring2 = useSpring(spring1, { stiffness: 150, damping: 25 })
+const spring3 = useSpring(spring2, { stiffness: 100, damping: 30 })
+</script>
+
+<Motion style={{ x: spring1 }} />
+<Motion style={{ x: spring2 }} />
+<Motion style={{ x: spring3 }} />
+```
+
+## Spring Physics Guide
+
+### Stiffness
+
+- **Low (10-50)**: Loose, slow spring
+- **Medium (100-200)**: Balanced, natural feel
+- **High (300-500)**: Tight, fast spring
+
+### Damping
+
+- **Low (5-10)**: Bouncy, oscillating
+- **Medium (15-30)**: Smooth, controlled
+- **High (40-50)**: No overshoot, direct
+
+### Mass
+
+- **Low (0.1-0.5)**: Light, quick response
+- **Medium (1)**: Normal weight
+- **High (2-5)**: Heavy, slow response
+
+## Performance
+
+Springs are highly optimized:
+
+- Use hardware acceleration when possible
+- Stop automatically when motion settles
+- Efficient updates through MotionValue system
+- No re-renders of Svelte components
+
+## Related
+
+- [useMotionValue](/hooks/use-motion-value) - Create MotionValues
+- [useTransform](/hooks/use-transform) - Transform values
+- [useVelocity](/hooks/use-velocity) - Track velocity
+- [Motion Component](/components/motion) - Apply animations

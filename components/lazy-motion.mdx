@@ -1,0 +1,385 @@
+---
+title: LazyMotion
+description: Reduce bundle size by lazy loading animation features
+---
+
+`LazyMotion` reduces your bundle size by lazy loading Motion Svelte features. Instead of importing all animation features upfront, you can load them on-demand or split them into separate chunks.
+
+## Import
+
+```svelte
+import { LazyMotion, m } from 'motion-sv';
+```
+
+## Basic Usage
+
+```svelte
+<script>
+import { LazyMotion, m } from 'motion-sv';
+import { domAnimation } from 'motion-sv/features';
+</script>
+
+<LazyMotion features={domAnimation}>
+  <m.div animate={{ x: 100 }} />
+</LazyMotion>
+```
+
+<Note>
+  Use the `m` component instead of `motion` inside `LazyMotion`. The `m` component is designed to work with lazy-loaded features.
+</Note>
+
+## Props
+
+<ParamField path="features" type="Promise<Feature[]> | (() => Promise<Feature[]>) | Feature[]">
+  The animation features to load. Can be:
+  - An array of features
+  - A Promise that resolves to features
+  - A function that returns a Promise
+  
+  ```svelte
+  <!-- Synchronous -->
+  <LazyMotion features={domAnimation}>
+  
+  <!-- Async with dynamic import -->
+  <LazyMotion features={() => import('motion-sv/features').then(mod => mod.domAnimation)}>
+  
+  <!-- Async Promise -->
+  <LazyMotion features={import('motion-sv/features').then(mod => mod.domAnimation)}>
+  ```
+</ParamField>
+
+<ParamField path="strict" type="boolean" default={false}>
+  When `true`, throws an error if a full `motion` component is used inside `LazyMotion` instead of `m`.
+  
+  This helps ensure you're getting bundle size benefits by preventing accidental use of the full motion component.
+  
+  ```svelte
+  <LazyMotion features={domAnimation} strict>
+    <m.div />  <!-- ✅ Allowed -->
+    <motion.div />  <!-- ❌ Throws error in strict mode -->
+  </LazyMotion>
+  ```
+</ParamField>
+
+## Feature Bundles
+
+Motion Svelte provides pre-configured feature bundles:
+
+### domAnimation
+
+Includes layout animations and most common features:
+- Layout animations
+- Gestures (drag, hover, press, focus)
+- Exit animations
+
+```svelte
+import { domAnimation } from 'motion-sv/features';
+```
+
+### domMax
+
+Includes all features (same as using `motion` component):
+- Everything in `domAnimation`
+- Advanced layout features
+- Full gesture support
+
+```svelte
+import { domMax } from 'motion-sv/features';
+```
+
+## Usage Patterns
+
+### Code Splitting with Dynamic Import
+
+Load features only when needed:
+
+```svelte
+<script>
+import { LazyMotion, m } from 'motion-sv';
+
+const loadFeatures = () =>
+  import('motion-sv/features').then(mod => mod.domAnimation);
+</script>
+
+<LazyMotion features={loadFeatures}>
+  <m.div
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+  >
+    Features load asynchronously
+  </m.div>
+</LazyMotion>
+```
+
+### Strict Mode for Bundle Size Verification
+
+Ensure your team uses the optimized components:
+
+```svelte
+<script>
+import { LazyMotion, m } from 'motion-sv';
+import { domAnimation } from 'motion-sv/features';
+</script>
+
+<LazyMotion features={domAnimation} strict>
+  <!-- This will work -->
+  <m.div animate={{ x: 100 }} />
+  
+  <!-- This will throw an error in development -->
+  <!-- <motion.div animate={{ x: 100 }} /> -->
+</LazyMotion>
+```
+
+### Conditional Feature Loading
+
+Load different features based on conditions:
+
+```svelte
+<script>
+import { LazyMotion, m } from 'motion-sv';
+import { browser } from '$app/environment';
+
+let isMobile = $state(false);
+
+if (browser) {
+  isMobile = window.innerWidth < 768;
+}
+
+const loadFeatures = () =>
+  isMobile
+    ? import('motion-sv/features').then(mod => mod.domAnimation)
+    : import('motion-sv/features').then(mod => mod.domMax);
+</script>
+
+<LazyMotion features={loadFeatures}>
+  <m.div drag={!isMobile}>
+    <!-- Drag only available on desktop -->
+  </m.div>
+</LazyMotion>
+```
+
+### Route-based Code Splitting
+
+Load features per route in SvelteKit:
+
+```svelte
+<!-- routes/+layout.svelte -->
+<script>
+import { LazyMotion, m } from 'motion-sv';
+import { page } from '$app/stores';
+
+const loadFeatures = () => {
+  // Heavy features for interactive pages
+  if ($page.url.pathname.startsWith('/editor')) {
+    return import('motion-sv/features').then(mod => mod.domMax);
+  }
+  // Lightweight features for content pages
+  return import('motion-sv/features').then(mod => mod.domAnimation);
+};
+</script>
+
+<LazyMotion features={loadFeatures}>
+  <slot />
+</LazyMotion>
+```
+
+### Nested LazyMotion
+
+Different features for different sections:
+
+```svelte
+<script>
+import { LazyMotion, m } from 'motion-sv';
+import { domAnimation, domMax } from 'motion-sv/features';
+</script>
+
+<!-- Lightweight features for most of the app -->
+<LazyMotion features={domAnimation}>
+  <m.div animate={{ opacity: 1 }}>
+    Main content
+  </m.div>
+  
+  <!-- Full features for interactive section -->
+  <LazyMotion features={domMax}>
+    <m.div
+      drag
+      dragConstraints={{ left: 0, right: 300 }}
+      whileDrag={{ scale: 1.1 }}
+    >
+      Draggable element with all features
+    </m.div>
+  </LazyMotion>
+</LazyMotion>
+```
+
+### Progressive Enhancement
+
+Start with basic features, load more on interaction:
+
+```svelte
+<script>
+import { LazyMotion, m } from 'motion-sv';
+import { domAnimation } from 'motion-sv/features';
+
+let features = $state(domAnimation);
+let enhanced = $state(false);
+
+async function enhance() {
+  if (!enhanced) {
+    const { domMax } = await import('motion-sv/features');
+    features = domMax;
+    enhanced = true;
+  }
+}
+</script>
+
+<LazyMotion {features}>
+  <m.div
+    animate={{ opacity: 1 }}
+    onhover={enhance}
+  >
+    Hover to load advanced features
+  </m.div>
+</LazyMotion>
+```
+
+### SSR-safe Loading
+
+Ensure features load correctly during SSR:
+
+```svelte
+<script>
+import { LazyMotion, m } from 'motion-sv';
+import { browser } from '$app/environment';
+
+// Synchronous import for SSR
+import { domAnimation } from 'motion-sv/features';
+
+// Async import for client
+const features = browser
+  ? () => import('motion-sv/features').then(mod => mod.domAnimation)
+  : domAnimation;
+</script>
+
+<LazyMotion {features}>
+  <m.div animate={{ x: 100 }} />
+</LazyMotion>
+```
+
+## m vs motion
+
+The `m` component is a lightweight version designed for use with `LazyMotion`:
+
+```svelte
+import { motion } from 'motion-sv';  // ~50KB (all features)
+import { m } from 'motion-sv';       // ~15KB (loads features from LazyMotion)
+```
+
+### When to use `m`:
+- Inside `<LazyMotion>` components
+- When optimizing bundle size
+- For simple animations that don't need all features
+
+### When to use `motion`:
+- Outside `<LazyMotion>` (has all features built-in)
+- Quick prototypes where bundle size isn't critical
+- Components that use many different features
+
+## Bundle Size Comparison
+
+```svelte
+<!-- Using motion everywhere: ~50KB -->
+<script>
+import { motion } from 'motion-sv';
+</script>
+
+<motion.div animate={{ x: 100 }} />
+<motion.div animate={{ rotate: 180 }} />
+```
+
+```svelte
+<!-- Using LazyMotion + m: ~15KB base + features on-demand -->
+<script>
+import { LazyMotion, m } from 'motion-sv';
+const loadFeatures = () => import('motion-sv/features').then(mod => mod.domAnimation);
+</script>
+
+<LazyMotion features={loadFeatures}>
+  <m.div animate={{ x: 100 }} />
+  <m.div animate={{ rotate: 180 }} />
+</LazyMotion>
+```
+
+## Common Pitfalls
+
+### Using motion instead of m
+
+```svelte
+<!-- ❌ Won't reduce bundle size -->
+<LazyMotion features={domAnimation}>
+  <motion.div animate={{ x: 100 }} />
+</LazyMotion>
+
+<!-- ✅ Properly optimized -->
+<LazyMotion features={domAnimation} strict>
+  <m.div animate={{ x: 100 }} />
+</LazyMotion>
+```
+
+### Importing features incorrectly
+
+```svelte
+<!-- ❌ Defeats lazy loading -->
+<script>
+import { LazyMotion, m } from 'motion-sv';
+import { domAnimation } from 'motion-sv/features';
+</script>
+
+<LazyMotion features={domAnimation}>  <!-- Already bundled -->
+
+<!-- ✅ Truly lazy -->
+<script>
+import { LazyMotion, m } from 'motion-sv';
+</script>
+
+<LazyMotion features={() => import('motion-sv/features').then(mod => mod.domAnimation)}>
+```
+
+### Missing features
+
+Some features require specific bundles:
+
+```svelte
+<!-- ❌ Drag won't work with basic features -->
+<LazyMotion features={() => import('motion-sv/features').then(mod => mod.domAnimation)}>
+  <m.div drag />  <!-- Requires domAnimation or domMax -->
+</LazyMotion>
+
+<!-- ✅ Use appropriate feature bundle -->
+<LazyMotion features={() => import('motion-sv/features').then(mod => mod.domMax)}>
+  <m.div drag />
+</LazyMotion>
+```
+
+## When to Use
+
+- **Large applications**: Reduce initial bundle size
+- **Performance-critical pages**: Load features on-demand
+- **Mobile-first sites**: Minimize JavaScript for mobile users
+- **Progressive enhancement**: Start minimal, add features as needed
+- **Code splitting**: Split animations across route chunks
+- **Team enforcement**: Use strict mode to ensure optimization
+
+## Performance Tips
+
+1. **Lazy load by route**: Load different features for different pages
+2. **Use domAnimation when possible**: It covers most use cases
+3. **Enable strict mode**: Catch accidental `motion` usage
+4. **Measure impact**: Use bundle analyzers to verify savings
+5. **Preload on hover**: Load features before user interaction
+
+## Related Components
+
+- [motion](/components/motion) - The full-featured animation component
+- [MotionConfig](/components/motion-config) - Configure animation defaults
+- [AnimatePresence](/components/animate-presence) - Exit animations (works with both m and motion)

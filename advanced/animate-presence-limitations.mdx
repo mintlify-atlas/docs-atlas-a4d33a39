@@ -1,0 +1,467 @@
+---
+title: 'AnimatePresence Limitations'
+description: 'Known limitations and workarounds for AnimatePresence in Motion Svelte'
+---
+
+# AnimatePresence Limitations
+
+Due to fundamental differences in how Svelte, React, and Vue handle component lifecycles, Motion Svelte's `AnimatePresence` has some limitations compared to Framer Motion (React) and Motion for Vue.
+
+## The Core Problem
+
+From the README (/home/daytona/workspace/source/README.md:123-132):
+
+> ### Animate Presence (Enter/Exit)
+>
+> - **React**: implemented with child diffing.
+> - **Vue**: uses `Transition` / `TransitionGroup`.
+> - **Svelte**: has no equivalent ([issue #8547](https://github.com/sveltejs/svelte/issues/8547)).
+>
+> Limitations in this port:
+>
+> - Certain Variants with `AnimatePresence` (e.g. `when`) may not work.
+
+Svelte lacks built-in mechanisms for detecting and delaying the removal of elements from the DOM during transitions. This makes implementing certain AnimatePresence features challenging.
+
+## Known Limitations
+
+### 1. Limited Variant Support
+
+Some variant-based animations may not work correctly with `AnimatePresence`:
+
+```svelte
+<!-- May not work as expected -->
+<AnimatePresence>
+  {#if visible}
+    <motion.div
+      variants={{
+        hidden: { opacity: 0 },
+        visible: { opacity: 1 }
+      }}
+      initial="hidden"
+      animate="visible"
+      exit="hidden"
+    />
+  {/if}
+</AnimatePresence>
+```
+
+**Workaround**: Use inline animation definitions instead of variants:
+
+```svelte
+<AnimatePresence>
+  {#if visible}
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+    />
+  {/if}
+</AnimatePresence>
+```
+
+### 2. Mode="wait" Requires Explicit Exit Animations
+
+Elements without exit animations may cause unexpected behavior in `mode="wait"`:
+
+```svelte
+<!-- Problematic: no exit animation -->
+<AnimatePresence mode="wait">
+  {#key selected}
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+    >
+      {selected}
+    </motion.div>
+  {/key}
+</AnimatePresence>
+```
+
+**Solution**: Always define explicit exit animations when using `mode="wait"`:
+
+```svelte
+<AnimatePresence mode="wait">
+  {#key selected}
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }} <!-- Required -->
+      transition={{ duration: 0.2 }}
+    >
+      {selected}
+    </motion.div>
+  {/key}
+</AnimatePresence>
+```
+
+### 3. Nested AnimatePresence
+
+Deeply nested `AnimatePresence` components can cause timing issues:
+
+```svelte
+<!-- May have timing issues -->
+<AnimatePresence>
+  {#if showOuter}
+    <motion.div>
+      <AnimatePresence>
+        {#if showInner}
+          <motion.div />
+        {/if}
+      </AnimatePresence>
+    </motion.div>
+  {/if}
+</AnimatePresence>
+```
+
+**Workaround**: Flatten your component structure or use a single `AnimatePresence` at the top level:
+
+```svelte
+<AnimatePresence>
+  {#if showOuter}
+    <motion.div>
+      {#if showInner}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+        />
+      {/if}
+    </motion.div>
+  {/if}
+</AnimatePresence>
+```
+
+### 4. Custom onExitComplete Behavior
+
+The `onExitComplete` callback fires when all exits complete, but may not capture every edge case:
+
+```svelte
+<script>
+  let exitCount = 0;
+</script>
+
+<AnimatePresence
+  onExitComplete={() => {
+    exitCount++;
+    console.log('All exits complete:', exitCount);
+  }}
+>
+  <!-- ... -->
+</AnimatePresence>
+```
+
+**Note**: In complex scenarios with rapid state changes, `onExitComplete` may fire multiple times or be skipped.
+
+### 5. Initial={false} Edge Cases
+
+Setting `initial={false}` prevents mount animations but may interact unexpectedly with certain transition types:
+
+```svelte
+<AnimatePresence initial={false}>
+  {#if visible}
+    <motion.div
+      animate={{ scale: 1 }}
+      exit={{ scale: 0 }}
+    />
+  {/if}
+</AnimatePresence>
+```
+
+Elements may briefly flash at their default state before the animate state applies.
+
+**Workaround**: Define an explicit `initial` state that matches `animate`:
+
+```svelte
+<AnimatePresence initial={false}>
+  {#if visible}
+    <motion.div
+      initial={{ scale: 1 }}
+      animate={{ scale: 1 }}
+      exit={{ scale: 0 }}
+    />
+  {/if}
+</AnimatePresence>
+```
+
+## Working Patterns
+
+Despite these limitations, many common patterns work reliably:
+
+### Basic Enter/Exit
+
+```svelte
+<script lang="ts">
+  import { AnimatePresence, motion } from "motion-sv";
+  let visible = $state(true);
+</script>
+
+<AnimatePresence>
+  {#if visible}
+    <motion.div
+      initial={{ opacity: 0, scale: 0.8 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.8 }}
+      transition={{ duration: 0.2 }}
+    >
+      Content
+    </motion.div>
+  {/if}
+</AnimatePresence>
+
+<button onclick={() => (visible = !visible)}>Toggle</button>
+```
+
+### List Animations with popLayout
+
+```svelte
+<script lang="ts">
+  import { AnimatePresence, motion, createLayoutMotion } from "motion-sv";
+
+  let items = $state([1, 2, 3, 4, 5]);
+  const layout = createLayoutMotion(motion);
+
+  const removeItem = (id) => layout.update.with(() => {
+    items = items.filter((item) => item !== id);
+  });
+</script>
+
+<ul>
+  <AnimatePresence mode="popLayout">
+    {#each items as item (item)}
+      <layout.li
+        initial={{ opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: 10 }}
+        layoutDependency={items.length}
+        transition={{ type: "spring", stiffness: 500, damping: 30 }}
+      >
+        {item}
+        <button onclick={() => removeItem(item)()}>Remove</button>
+      </layout.li>
+    {/each}
+  </AnimatePresence>
+</ul>
+```
+
+### Mode="wait" Transitions
+
+```svelte
+<script lang="ts">
+  import { AnimatePresence, motion } from "motion-sv";
+  let selected = $state("a");
+</script>
+
+<AnimatePresence mode="wait">
+  {#key selected}
+    <motion.div
+      initial={{ opacity: 0, x: 20 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: -20 }}
+      transition={{ duration: 0.3 }}
+    >
+      Content {selected}
+    </motion.div>
+  {/key}
+</AnimatePresence>
+
+<button onclick={() => (selected = selected === "a" ? "b" : "a")}>
+  Toggle
+</button>
+```
+
+### Conditional Rendering
+
+```svelte
+<script lang="ts">
+  import { AnimatePresence, motion } from "motion-sv";
+  let showModal = $state(false);
+</script>
+
+<AnimatePresence>
+  {#if showModal}
+    <motion.div
+      class="modal-backdrop"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onclick={() => (showModal = false)}
+    >
+      <motion.div
+        class="modal"
+        initial={{ scale: 0.9, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        exit={{ scale: 0.9, opacity: 0 }}
+        onclick={(e) => e.stopPropagation()}
+        transition={{ type: "spring", stiffness: 300, damping: 30 }}
+      >
+        <h2>Modal Content</h2>
+        <button onclick={() => (showModal = false)}>Close</button>
+      </motion.div>
+    </motion.div>
+  {/if}
+</AnimatePresence>
+```
+
+## Mode Comparison
+
+### sync (default)
+
+All animations run simultaneously:
+
+```svelte
+<AnimatePresence mode="sync">
+  {#each items as item (item.id)}
+    <motion.div exit={{ opacity: 0 }}>
+      {item}
+    </motion.div>
+  {/each}
+</AnimatePresence>
+```
+
+**Use when**: Multiple items should animate in parallel.
+
+### wait
+
+New elements wait for exiting elements to finish:
+
+```svelte
+<AnimatePresence mode="wait">
+  {#key currentView}
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+    >
+      {currentView}
+    </motion.div>
+  {/key}
+</AnimatePresence>
+```
+
+**Use when**: Only one element should be visible at a time (e.g., page transitions).
+
+**Limitation**: Requires explicit `exit` animations on all children.
+
+### popLayout
+
+Remaining elements animate to fill the space:
+
+```svelte
+<AnimatePresence mode="popLayout">
+  {#each items as item (item)}
+    <layout.div
+      exit={{ opacity: 0 }}
+      layoutDependency={items.length}
+    >
+      {item}
+    </layout.div>
+  {/each}
+</AnimatePresence>
+```
+
+**Use when**: Removing items from a list and want remaining items to smoothly reposition.
+
+**Requirement**: Must use `layout.` components with `layoutDependency`.
+
+## Implementation Details
+
+From the source code (/home/daytona/workspace/source/packages/motion-sv/src/lib/components/animate-presence/animate-presence.svelte:61-78):
+
+```typescript
+/**
+ * Track elements that are actively exiting AND blocking (have actual exit animations).
+ *
+ * This is crucial for `mode="wait"`. When this count is > 0, `isWaitBlocked` becomes true.
+ * Child `motion` components subscribe to this state via `PresenceManagerContext`.
+ *
+ * In `motion.svelte`, if `isWaitBlocked` is true:
+ * 1. The entering component is hidden (`display: none`) and its animation is paused.
+ * 2. When the count drops to 0, the component unhides and starts its "animate" state.
+ */
+let blockingExitCount = $state(0);
+
+const isWaitBlocked = () => mode === "wait" && blockingExitCount > 0;
+```
+
+Elements without exit animations don't block, which can lead to overlapping animations in `mode="wait"`.
+
+## Best Practices
+
+1. **Always Define Exit Animations**: Especially with `mode="wait"`
+
+   ```svelte
+   <motion.div
+     initial={{ opacity: 0 }}
+     animate={{ opacity: 1 }}
+     exit={{ opacity: 0 }} <!-- Don't omit -->
+   />
+   ```
+
+2. **Use Inline Animations**: Prefer inline props over variants with AnimatePresence
+
+3. **Keep It Simple**: Avoid deeply nested AnimatePresence components
+
+4. **Test Edge Cases**: Rapid state changes can reveal timing issues
+
+5. **Combine with Layout Animations**: Use `popLayout` mode with `layout.` components for list animations
+
+## Debugging Tips
+
+### Enable Console Logging
+
+```svelte
+<AnimatePresence
+  onExitComplete={() => console.log('Exit complete')}
+>
+  {#if visible}
+    <motion.div
+      onAnimationStart={() => console.log('Animation started')}
+      onAnimationComplete={() => console.log('Animation completed')}
+    />
+  {/if}
+</AnimatePresence>
+```
+
+### Check Element Visibility
+
+Use browser DevTools to inspect whether elements remain in the DOM during exit animations.
+
+### Simplify Animations
+
+If animations aren't working, simplify to the most basic case:
+
+```svelte
+<AnimatePresence>
+  {#if visible}
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.5 }} <!-- Slow it down -->
+    >
+      Test
+    </motion.div>
+  {/if}
+</AnimatePresence>
+```
+
+## Future Improvements
+
+The Motion Svelte team is tracking Svelte's progress on [issue #8547](https://github.com/sveltejs/svelte/issues/8547) for native transition support. Once Svelte provides better lifecycle hooks for element removal, many of these limitations may be resolved.
+
+## Workarounds Summary
+
+| Limitation | Workaround |
+|------------|------------|
+| Variants don't work | Use inline animation props |
+| mode="wait" overlaps | Always define explicit exit animations |
+| Nested issues | Flatten structure or use single AnimatePresence |
+| onExitComplete unreliable | Test thoroughly in complex scenarios |
+| initial={false} flashes | Set initial state to match animate state |
+
+## Next Steps
+
+- Review [Layout animations](/advanced/layout-animations) for list reordering
+- Learn about [Shared layout animations](/advanced/shared-layout-animations)
+- Explore [Performance optimization](/advanced/performance)

@@ -1,0 +1,624 @@
+---
+title: Reorder
+description: Create drag-to-reorder lists with built-in animations
+---
+
+The `Reorder` components enable drag-to-reorder functionality with smooth animations. They consist of `Reorder.Group` (the container) and `Reorder.Item` (individual draggable items).
+
+## Import
+
+```svelte
+import { Reorder } from 'motion-sv';
+```
+
+## Basic Usage
+
+```svelte
+<script>
+import { Reorder } from 'motion-sv';
+
+let items = $state([
+  { id: 1, name: 'Item 1' },
+  { id: 2, name: 'Item 2' },
+  { id: 3, name: 'Item 3' }
+]);
+</script>
+
+<Reorder.Group bind:values={items} onReorder={(newOrder) => items = newOrder}>
+  {#each items as item (item.id)}
+    <Reorder.Item value={item}>
+      {#snippet children(isDragging)}
+        <div class:dragging={isDragging}>
+          {item.name}
+        </div>
+      {/snippet}
+    </Reorder.Item>
+  {/each}
+</Reorder.Group>
+```
+
+## Reorder.Group Props
+
+<ParamField path="values" type="V[]" required>
+  The array of values representing the current order. Must be bindable.
+  
+  ```svelte
+  <Reorder.Group bind:values={items}>
+  ```
+</ParamField>
+
+<ParamField path="onReorder" type="(newOrder: V[]) => void">
+  Callback fired when the order changes. Use this to update your state.
+  
+  ```svelte
+  <Reorder.Group
+    bind:values={items}
+    onReorder={(newOrder) => {
+      console.log('New order:', newOrder);
+      items = newOrder;
+    }}
+  >
+  ```
+</ParamField>
+
+<ParamField path="axis" type="'x' | 'y'" default="y">
+  The axis along which items can be reordered and dragged by default.
+  
+  ```svelte
+  <!-- Vertical list -->
+  <Reorder.Group axis="y" bind:values={items}>
+  
+  <!-- Horizontal list -->
+  <Reorder.Group axis="x" bind:values={items}>
+  ```
+</ParamField>
+
+<ParamField path="as" type="string" default="ul">
+  The HTML element to render as the container.
+  
+  ```svelte
+  <Reorder.Group as="div" bind:values={items}>
+  <Reorder.Group as="ol" bind:values={items}>
+  ```
+</ParamField>
+
+Reorder.Group also accepts all [motion component props](/components/motion).
+
+## Reorder.Item Props
+
+<ParamField path="value" type="V" required>
+  The value from the values array that this item represents. Must match an item in the parent Group's values.
+  
+  ```svelte
+  <Reorder.Item value={item}>
+  ```
+</ParamField>
+
+<ParamField path="as" type="string" default="li">
+  The HTML element to render as the item.
+  
+  ```svelte
+  <Reorder.Item as="div" value={item}>
+  ```
+</ParamField>
+
+<ParamField path="layout" type="true | 'position'" default={true}>
+  Enable layout animations for the item.
+  
+  - `true` - Animate both size and position changes
+  - `'position'` - Only animate position changes
+  
+  ```svelte
+  <Reorder.Item value={item} layout="position">
+  ```
+</ParamField>
+
+<ParamField path="drag" type="boolean | 'x' | 'y'">
+  Override the drag axis from the parent Group.
+  
+  ```svelte
+  <!-- Allow drag in both directions -->
+  <Reorder.Item value={item} drag>
+  
+  <!-- Lock to horizontal even if Group is vertical -->
+  <Reorder.Item value={item} drag="x">
+  ```
+</ParamField>
+
+Reorder.Item also accepts all [motion component props](/components/motion), including:
+- `dragElastic` (default: 0.5)
+- `dragMomentum` (default: true)
+- `dragListener` (default: true)
+- `whileDrag`
+- `onDrag`, `onDragStart`, `onDragEnd`
+
+## Snippet Props
+
+Reorder.Item provides a children snippet with drag state:
+
+<ParamField path="isDragging" type="boolean">
+  Whether the item is currently being dragged.
+  
+  ```svelte
+  <Reorder.Item value={item}>
+    {#snippet children(isDragging)}
+      <div class:active={isDragging}>
+        {item.name}
+      </div>
+    {/snippet}
+  </Reorder.Item>
+  ```
+</ParamField>
+
+## Usage Patterns
+
+### Simple Vertical List
+
+A basic drag-to-reorder list:
+
+```svelte
+<script>
+import { Reorder } from 'motion-sv';
+
+let todos = $state([
+  { id: 1, text: 'Buy groceries', done: false },
+  { id: 2, text: 'Walk dog', done: false },
+  { id: 3, text: 'Read book', done: true }
+]);
+</script>
+
+<Reorder.Group
+  bind:values={todos}
+  onReorder={(newOrder) => todos = newOrder}
+  class="todo-list"
+>
+  {#each todos as todo (todo.id)}
+    <Reorder.Item value={todo}>
+      {#snippet children(isDragging)}
+        <div class="todo" class:dragging={isDragging}>
+          <input type="checkbox" bind:checked={todo.done} />
+          <span>{todo.text}</span>
+          <button>×</button>
+        </div>
+      {/snippet}
+    </Reorder.Item>
+  {/each}
+</Reorder.Group>
+
+<style>
+  .todo-list {
+    list-style: none;
+    padding: 0;
+  }
+  
+  .todo {
+    padding: 1rem;
+    background: white;
+    border-radius: 8px;
+    margin-bottom: 0.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  
+  .todo.dragging {
+    background: #f3f4f6;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  }
+</style>
+```
+
+### Horizontal List
+
+Create a horizontal reorderable list:
+
+```svelte
+<script>
+import { Reorder } from 'motion-sv';
+
+let tabs = $state(['Home', 'Profile', 'Settings', 'About']);
+</script>
+
+<Reorder.Group
+  axis="x"
+  bind:values={tabs}
+  onReorder={(newOrder) => tabs = newOrder}
+  style="display: flex; gap: 0.5rem; list-style: none;"
+>
+  {#each tabs as tab (tab)}
+    <Reorder.Item value={tab}>
+      {#snippet children(isDragging)}
+        <div
+          class="tab"
+          style:opacity={isDragging ? 0.5 : 1}
+          style:cursor={isDragging ? 'grabbing' : 'grab'}
+        >
+          {tab}
+        </div>
+      {/snippet}
+    </Reorder.Item>
+  {/each}
+</Reorder.Group>
+
+<style>
+  .tab {
+    padding: 0.5rem 1rem;
+    background: #e5e7eb;
+    border-radius: 6px;
+    user-select: none;
+  }
+</style>
+```
+
+### Custom Drag Handle
+
+Only allow dragging from a specific handle:
+
+```svelte
+<script>
+import { Reorder } from 'motion-sv';
+
+let items = $state([
+  { id: 1, title: 'Task 1', description: 'Description 1' },
+  { id: 2, title: 'Task 2', description: 'Description 2' },
+  { id: 3, title: 'Task 3', description: 'Description 3' }
+]);
+</script>
+
+<Reorder.Group bind:values={items} onReorder={(newOrder) => items = newOrder}>
+  {#each items as item (item.id)}
+    <Reorder.Item value={item} dragListener={false}>
+      {#snippet children(isDragging)}
+        <div class="card" class:dragging={isDragging}>
+          <div class="drag-handle" style="cursor: grab;">
+            ⋮⋮
+          </div>
+          <div class="content">
+            <h3>{item.title}</h3>
+            <p>{item.description}</p>
+          </div>
+        </div>
+      {/snippet}
+    </Reorder.Item>
+  {/each}
+</Reorder.Group>
+
+<style>
+  .card {
+    display: flex;
+    gap: 1rem;
+    padding: 1rem;
+    background: white;
+    border-radius: 8px;
+    margin-bottom: 0.5rem;
+  }
+  
+  .drag-handle {
+    display: flex;
+    align-items: center;
+    color: #9ca3af;
+  }
+  
+  .card.dragging {
+    opacity: 0.8;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+  }
+</style>
+```
+
+### Advanced Styling
+
+Add animations and transitions during drag:
+
+```svelte
+<script>
+import { Reorder } from 'motion-sv';
+
+let items = $state(['Red', 'Blue', 'Green', 'Yellow']);
+</script>
+
+<Reorder.Group
+  bind:values={items}
+  onReorder={(newOrder) => items = newOrder}
+  class="color-list"
+>
+  {#each items as color (color)}
+    <Reorder.Item
+      value={color}
+      whileDrag={{ scale: 1.05, rotate: 2 }}
+      dragElastic={0.1}
+      transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+    >
+      {#snippet children(isDragging)}
+        <div
+          class="color-item"
+          style:background-color={color.toLowerCase()}
+          style:z-index={isDragging ? 10 : 1}
+        >
+          {color}
+        </div>
+      {/snippet}
+    </Reorder.Item>
+  {/each}
+</Reorder.Group>
+
+<style>
+  .color-list {
+    list-style: none;
+    padding: 0;
+  }
+  
+  .color-item {
+    padding: 2rem;
+    color: white;
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 0.5rem;
+    border-radius: 8px;
+    cursor: grab;
+  }
+</style>
+```
+
+### Persist Order to Database
+
+Save reorder changes to a backend:
+
+```svelte
+<script>
+import { Reorder } from 'motion-sv';
+
+let items = $state([]);
+let saving = $state(false);
+
+// Load initial order
+async function loadItems() {
+  const response = await fetch('/api/items');
+  items = await response.json();
+}
+
+async function saveOrder(newOrder) {
+  saving = true;
+  
+  try {
+    await fetch('/api/items/reorder', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        order: newOrder.map(item => item.id)
+      })
+    });
+    
+    items = newOrder;
+  } catch (error) {
+    console.error('Failed to save order:', error);
+    // Optionally revert to previous order
+  } finally {
+    saving = false;
+  }
+}
+
+$effect(() => {
+  loadItems();
+});
+</script>
+
+<Reorder.Group
+  bind:values={items}
+  onReorder={saveOrder}
+>
+  {#each items as item (item.id)}
+    <Reorder.Item value={item}>
+      {#snippet children(isDragging)}
+        <div class:dragging={isDragging}>
+          {item.name}
+        </div>
+      {/snippet}
+    </Reorder.Item>
+  {/each}
+</Reorder.Group>
+
+{#if saving}
+  <div class="saving">Saving...</div>
+{/if}
+```
+
+### Grouped Lists with Constraints
+
+Multiple reorderable sections:
+
+```svelte
+<script>
+import { Reorder } from 'motion-sv';
+
+let todo = $state(['Task 1', 'Task 2']);
+let inProgress = $state(['Task 3']);
+let done = $state(['Task 4', 'Task 5']);
+</script>
+
+<div class="kanban">
+  <div class="column">
+    <h3>To Do</h3>
+    <Reorder.Group bind:values={todo} onReorder={(v) => todo = v}>
+      {#each todo as task (task)}
+        <Reorder.Item value={task}>
+          {#snippet children()}
+            <div class="task">{task}</div>
+          {/snippet}
+        </Reorder.Item>
+      {/each}
+    </Reorder.Group>
+  </div>
+  
+  <div class="column">
+    <h3>In Progress</h3>
+    <Reorder.Group bind:values={inProgress} onReorder={(v) => inProgress = v}>
+      {#each inProgress as task (task)}
+        <Reorder.Item value={task}>
+          {#snippet children()}
+            <div class="task">{task}</div>
+          {/snippet}
+        </Reorder.Item>
+      {/each}
+    </Reorder.Group>
+  </div>
+  
+  <div class="column">
+    <h3>Done</h3>
+    <Reorder.Group bind:values={done} onReorder={(v) => done = v}>
+      {#each done as task (task)}
+        <Reorder.Item value={task}>
+          {#snippet children()}
+            <div class="task">{task}</div>
+          {/snippet}
+        </Reorder.Item>
+      {/each}
+    </Reorder.Group>
+  </div>
+</div>
+
+<style>
+  .kanban {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+  }
+  
+  .column {
+    background: #f3f4f6;
+    padding: 1rem;
+    border-radius: 8px;
+  }
+  
+  .task {
+    background: white;
+    padding: 1rem;
+    border-radius: 6px;
+    margin-bottom: 0.5rem;
+    cursor: grab;
+  }
+</style>
+```
+
+### Complex Items with Events
+
+Handle item interactions separately from drag:
+
+```svelte
+<script>
+import { Reorder } from 'motion-sv';
+
+let items = $state([
+  { id: 1, name: 'Item 1', completed: false },
+  { id: 2, name: 'Item 2', completed: false }
+]);
+
+function toggleComplete(id) {
+  items = items.map(item =>
+    item.id === id ? { ...item, completed: !item.completed } : item
+  );
+}
+
+function deleteItem(id) {
+  items = items.filter(item => item.id !== id);
+}
+</script>
+
+<Reorder.Group bind:values={items} onReorder={(v) => items = v}>
+  {#each items as item (item.id)}
+    <Reorder.Item value={item}>
+      {#snippet children(isDragging)}
+        <div class="item" class:dragging={isDragging}>
+          <span class="handle">⋮⋮</span>
+          
+          <input
+            type="checkbox"
+            checked={item.completed}
+            onchange={() => toggleComplete(item.id)}
+          />
+          
+          <span class:completed={item.completed}>
+            {item.name}
+          </span>
+          
+          <button
+            onclick={() => deleteItem(item.id)}
+            type="button"
+          >
+            Delete
+          </button>
+        </div>
+      {/snippet}
+    </Reorder.Item>
+  {/each}
+</Reorder.Group>
+```
+
+## Important Notes
+
+### Unique Keys Required
+
+Always provide unique keys in the each block:
+
+```svelte
+<!-- ✅ Good - unique key -->
+{#each items as item (item.id)}
+  <Reorder.Item value={item}>
+
+<!-- ❌ Bad - no key -->
+{#each items as item}
+  <Reorder.Item value={item}>
+```
+
+### Value Matching
+
+The `value` prop must match an item in the `values` array:
+
+```svelte
+<Reorder.Group bind:values={items}>
+  {#each items as item (item.id)}
+    <!-- ✅ Correct - value matches item from values -->
+    <Reorder.Item value={item}>
+    
+    <!-- ❌ Wrong - value doesn't match -->
+    <Reorder.Item value={item.id}>
+  {/each}
+</Reorder.Group>
+```
+
+### Layout Required
+
+Reorder.Item uses layout animations by default. Don't disable layout unless you have a specific reason:
+
+```svelte
+<!-- ✅ Default - layout enabled -->
+<Reorder.Item value={item}>
+
+<!-- ⚠️ Only if you know what you're doing -->
+<Reorder.Item value={item} layout={false}>
+```
+
+## When to Use
+
+- **Todo lists**: Reorder tasks by priority
+- **Playlist editors**: Rearrange songs or videos
+- **Navigation menus**: Customize menu item order
+- **Image galleries**: Reorder photos
+- **Form builders**: Rearrange form fields
+- **Dashboard widgets**: Customize widget layout
+- **Table rows**: Reorder data rows
+- **Kanban boards**: Reorder cards within columns
+
+## Performance Tips
+
+1. **Unique IDs**: Use stable, unique IDs for keys
+2. **Limit items**: For very long lists (100+ items), consider virtualization
+3. **Optimize renders**: Avoid expensive computations in the children snippet
+4. **Debounce saves**: If persisting to a database, debounce the onReorder callback
+5. **Use dragElastic wisely**: Lower values (0.1-0.3) can feel snappier
+
+## Related Components
+
+- [motion](/components/motion) - The core animation component
+- [AnimatePresence](/components/animate-presence) - Animate items being added/removed
+- [LayoutGroup](/components/layout-group) - Coordinate layout animations

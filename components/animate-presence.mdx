@@ -1,0 +1,467 @@
+---
+title: AnimatePresence
+description: Animate components when they're removed from the DOM
+---
+
+`AnimatePresence` enables exit animations for components being removed from the DOM. Wrap conditional content to animate out before unmounting.
+
+## Import
+
+```svelte
+import { AnimatePresence } from 'motion-sv';
+```
+
+## Basic Usage
+
+```svelte
+<script>
+import { motion, AnimatePresence } from 'motion-sv';
+
+let isVisible = $state(true);
+</script>
+
+<AnimatePresence>
+  {#if isVisible}
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+    >
+      I will fade out when removed
+    </motion.div>
+  {/if}
+</AnimatePresence>
+
+<button onclick={() => isVisible = !isVisible}>
+  Toggle
+</button>
+```
+
+## Props
+
+<ParamField path="mode" type="'sync' | 'wait' | 'popLayout'" default="sync">
+  Controls how enter and exit animations are coordinated.
+  
+  - `sync` - Entering and exiting components animate simultaneously
+  - `wait` - Wait for the exiting component to finish before entering the new one
+  - `popLayout` - Exiting components are positioned absolutely to "pop out" of layout flow
+  
+  ```svelte
+  <AnimatePresence mode="wait">
+    {#if showA}
+      <motion.div exit={{ opacity: 0 }}>A</motion.div>
+    {:else}
+      <motion.div exit={{ opacity: 0 }}>B</motion.div>
+    {/if}
+  </AnimatePresence>
+  ```
+</ParamField>
+
+<ParamField path="initial" type="boolean" default={true}>
+  Whether to show initial animations on the first mount. Set to `false` to disable animations on initial render.
+  
+  ```svelte
+  <AnimatePresence initial={false}>
+    <!-- No animation on first render -->
+  </AnimatePresence>
+  ```
+</ParamField>
+
+<ParamField path="custom" type="any">
+  Custom data passed to variant functions in all child motion components.
+  
+  ```svelte
+  <script>
+  const variants = {
+    exit: (direction) => ({
+      x: direction > 0 ? 300 : -300,
+      opacity: 0
+    })
+  };
+  
+  let direction = 1;
+  </script>
+  
+  <AnimatePresence custom={direction}>
+    <motion.div variants={variants} exit="exit" />
+  </AnimatePresence>
+  ```
+</ParamField>
+
+<ParamField path="anchorX" type="'left' | 'right'" default="left">
+  When using `popLayout` mode, determines which horizontal edge exiting elements anchor to.
+  
+  ```svelte
+  <AnimatePresence mode="popLayout" anchorX="right">
+    <!-- Exiting elements anchor to the right -->
+  </AnimatePresence>
+  ```
+</ParamField>
+
+<ParamField path="onExitComplete" type="() => void">
+  Callback fired when all exiting components have completed their exit animations.
+  
+  ```svelte
+  <AnimatePresence onExitComplete={() => console.log('All exits complete')}>
+    <!-- ... -->
+  </AnimatePresence>
+  ```
+</ParamField>
+
+## Modes
+
+### Sync Mode (Default)
+
+Entering and exiting components animate simultaneously:
+
+```svelte
+<script>
+let index = $state(0);
+const items = ['Item 1', 'Item 2', 'Item 3'];
+</script>
+
+<AnimatePresence mode="sync">
+  <motion.div
+    key={index}
+    initial={{ opacity: 0, x: 100 }}
+    animate={{ opacity: 1, x: 0 }}
+    exit={{ opacity: 0, x: -100 }}
+  >
+    {items[index]}
+  </motion.div>
+</AnimatePresence>
+
+<button onclick={() => index = (index + 1) % items.length}>
+  Next
+</button>
+```
+
+### Wait Mode
+
+New component waits for the previous one to exit completely before entering:
+
+```svelte
+<AnimatePresence mode="wait">
+  {#if showLogin}
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -20 }}
+    >
+      <LoginForm />
+    </motion.div>
+  {:else}
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -20 }}
+    >
+      <SignupForm />
+    </motion.div>
+  {/if}
+</AnimatePresence>
+```
+
+This is perfect for:
+- Page transitions where you want smooth crossfades
+- Modal dialogs that shouldn't overlap
+- Content that should maintain layout position
+
+### PopLayout Mode
+
+Exiting components are positioned absolutely, "popping out" of document flow:
+
+```svelte
+<AnimatePresence mode="popLayout">
+  {#each notifications as notification (notification.id)}
+    <motion.div
+      layout
+      initial={{ opacity: 0, y: -20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, x: 300 }}
+    >
+      {notification.message}
+    </motion.div>
+  {/each}
+</AnimatePresence>
+```
+
+This is ideal for:
+- Notification lists where items slide out
+- Removing items from a grid or list
+- Any scenario where you want remaining items to smoothly fill the space
+
+## Usage Patterns
+
+### Conditional Rendering
+
+Animate single elements in/out:
+
+```svelte
+<script>
+let isOpen = $state(false);
+</script>
+
+<AnimatePresence>
+  {#if isOpen}
+    <motion.div
+      initial={{ opacity: 0, scale: 0.8 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.8 }}
+      transition={{ type: 'spring', duration: 0.5 }}
+    >
+      <Modal onClose={() => isOpen = false} />
+    </motion.div>
+  {/if}
+</AnimatePresence>
+```
+
+### List Animations
+
+Animate items being added or removed from arrays:
+
+```svelte
+<script>
+let items = $state([
+  { id: 1, text: 'Item 1' },
+  { id: 2, text: 'Item 2' },
+  { id: 3, text: 'Item 3' }
+]);
+
+function removeItem(id) {
+  items = items.filter(item => item.id !== id);
+}
+</script>
+
+<AnimatePresence>
+  {#each items as item (item.id)}
+    <motion.div
+      layout
+      initial={{ opacity: 0, x: -50 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: 50 }}
+    >
+      {item.text}
+      <button onclick={() => removeItem(item.id)}>Remove</button>
+    </motion.div>
+  {/each}
+</AnimatePresence>
+```
+
+### Route Transitions
+
+Animate between different views:
+
+```svelte
+<script>
+let currentRoute = $state('home');
+</script>
+
+<AnimatePresence mode="wait">
+  {#if currentRoute === 'home'}
+    <motion.div
+      key="home"
+      initial={{ opacity: 0, x: -100 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: 100 }}
+    >
+      <HomePage />
+    </motion.div>
+  {:else if currentRoute === 'about'}
+    <motion.div
+      key="about"
+      initial={{ opacity: 0, x: -100 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: 100 }}
+    >
+      <AboutPage />
+    </motion.div>
+  {/if}
+</AnimatePresence>
+```
+
+### Staggered Exit Animations
+
+Coordinate exit animations across multiple elements:
+
+```svelte
+<script>
+const containerVariants = {
+  exit: {
+    transition: {
+      staggerChildren: 0.05,
+      staggerDirection: -1  // Exit from bottom to top
+    }
+  }
+};
+
+const itemVariants = {
+  initial: { opacity: 0, y: 20 },
+  animate: { opacity: 1, y: 0 },
+  exit: { opacity: 0, y: -20 }
+};
+</script>
+
+<AnimatePresence>
+  {#if showList}
+    <motion.ul variants={containerVariants} exit="exit">
+      {#each items as item (item.id)}
+        <motion.li variants={itemVariants}>
+          {item.text}
+        </motion.li>
+      {/each}
+    </motion.ul>
+  {/if}
+</AnimatePresence>
+```
+
+### Notification System
+
+Create a notification queue with exit animations:
+
+```svelte
+<script>
+let notifications = $state([]);
+let nextId = 0;
+
+function addNotification(message) {
+  notifications = [...notifications, { id: nextId++, message }];
+  setTimeout(() => {
+    notifications = notifications.slice(1);
+  }, 3000);
+}
+</script>
+
+<div class="notification-container">
+  <AnimatePresence mode="popLayout">
+    {#each notifications as notification (notification.id)}
+      <motion.div
+        layout
+        initial={{ opacity: 0, y: -50, scale: 0.3 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.5, transition: { duration: 0.2 } }}
+        class="notification"
+      >
+        {notification.message}
+      </motion.div>
+    {/each}
+  </AnimatePresence>
+</div>
+```
+
+### Custom Direction-based Exits
+
+Pass custom data to control exit direction:
+
+```svelte
+<script>
+let page = $state(0);
+let direction = $state(0);
+
+const variants = {
+  enter: (dir) => ({
+    x: dir > 0 ? 1000 : -1000,
+    opacity: 0
+  }),
+  center: {
+    x: 0,
+    opacity: 1
+  },
+  exit: (dir) => ({
+    x: dir < 0 ? 1000 : -1000,
+    opacity: 0
+  })
+};
+
+function paginate(newDirection) {
+  direction = newDirection;
+  page = page + newDirection;
+}
+</script>
+
+<AnimatePresence initial={false} custom={direction}>
+  <motion.div
+    key={page}
+    custom={direction}
+    variants={variants}
+    initial="enter"
+    animate="center"
+    exit="exit"
+    transition={{ type: 'tween', ease: 'anticipate', duration: 0.5 }}
+  >
+    Page {page}
+  </motion.div>
+</AnimatePresence>
+
+<button onclick={() => paginate(-1)}>Previous</button>
+<button onclick={() => paginate(1)}>Next</button>
+```
+
+## Important Notes
+
+### Each Loop Keys
+
+When using `AnimatePresence` with Svelte's `{#each}` blocks, always provide a unique key:
+
+```svelte
+<AnimatePresence>
+  {#each items as item (item.id)}  <!-- ✅ Key required -->
+    <motion.div exit={{ opacity: 0 }}>
+      {item.name}
+    </motion.div>
+  {/each}
+</AnimatePresence>
+```
+
+### Exit Prop Required
+
+Child motion components must have an `exit` prop to animate out:
+
+```svelte
+<AnimatePresence>
+  {#if show}
+    <!-- ✅ Has exit prop -->
+    <motion.div exit={{ opacity: 0 }} />
+    
+    <!-- ❌ Won't animate out -->
+    <motion.div />
+  {/if}
+</AnimatePresence>
+```
+
+### Single Child with Conditional
+
+When using conditionals, ensure only one branch renders at a time:
+
+```svelte
+<!-- ✅ Good - only one child -->
+<AnimatePresence>
+  {#if condition}
+    <motion.div exit={{ opacity: 0 }} />
+  {/if}
+</AnimatePresence>
+
+<!-- ✅ Good - only one child at a time -->
+<AnimatePresence mode="wait">
+  {#if condition}
+    <motion.div exit={{ opacity: 0 }}>A</motion.div>
+  {:else}
+    <motion.div exit={{ opacity: 0 }}>B</motion.div>
+  {/if}
+</AnimatePresence>
+```
+
+## When to Use
+
+- **Modal dialogs**: Animate modals sliding in and out
+- **Notifications**: Create toast notifications that fade or slide away
+- **Lists**: Animate items being added or removed from lists
+- **Page transitions**: Smoothly transition between different views or routes
+- **Conditional content**: Any time you show/hide content and want smooth exits
+- **Expandable sections**: Animate accordion or collapsible content
+
+## Related Components
+
+- [motion](/components/motion) - The core animation component
+- [LayoutGroup](/components/layout-group) - Coordinate layout animations
+- [Reorder](/components/reorder) - Drag-to-reorder lists with animations

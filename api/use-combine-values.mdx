@@ -1,0 +1,153 @@
+---
+title: "useCombineMotionValues"
+description: "Combine multiple MotionValues into one with automatic dependency tracking"
+icon: "link"
+---
+
+## Overview
+
+`useCombineMotionValues` creates a derived MotionValue that combines multiple source MotionValues using a custom function. It automatically tracks dependencies and updates whenever any input MotionValue changes.
+
+## Function Signature
+
+```typescript
+function useCombineMotionValues<T>(
+  combineValues: () => T
+): {
+  value: MotionValue<T>;
+  subscribe: (values: MotionValue[]) => void;
+  unsubscribe: () => void;
+  updateValue: () => void;
+}
+```
+
+<ParamField path="combineValues" type="() => T" required>
+  A function that reads from MotionValues and returns the combined value. This function should access the MotionValues you want to track using `.get()`.
+</ParamField>
+
+## Return Value
+
+<ResponseField name="value" type="MotionValue<T>">
+  The combined MotionValue that updates when dependencies change
+</ResponseField>
+
+<ResponseField name="subscribe" type="(values: MotionValue[]) => void">
+  Manually subscribe to an array of MotionValues
+</ResponseField>
+
+<ResponseField name="unsubscribe" type="() => void">
+  Clean up all subscriptions
+</ResponseField>
+
+<ResponseField name="updateValue" type="() => void">
+  Manually trigger an update of the combined value
+</ResponseField>
+
+## Usage
+
+### Basic Combination
+
+```svelte
+<script lang="ts">
+  import { motion, useMotionValue, useCombineMotionValues } from "motion-sv";
+  
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  
+  const combined = useCombineMotionValues(() => {
+    return `${x.get()}px, ${y.get()}px`;
+  });
+  
+  // Subscribe to changes
+  combined.subscribe([x, y]);
+</script>
+
+<motion.div
+  drag
+  style={{ x, y }}
+  onDrag={() => console.log(combined.value.get())}
+>
+  Drag me: {combined.value.get()}
+</motion.div>
+```
+
+### Combining Multiple Values
+
+```svelte
+<script lang="ts">
+  import { useMotionValue, useCombineMotionValues } from "motion-sv";
+  
+  const width = useMotionValue(100);
+  const height = useMotionValue(100);
+  const borderRadius = useMotionValue(10);
+  
+  const cssValue = useCombineMotionValues(() => {
+    const w = width.get();
+    const h = height.get();
+    const r = borderRadius.get();
+    return `width: ${w}px; height: ${h}px; border-radius: ${r}px;`;
+  });
+  
+  cssValue.subscribe([width, height, borderRadius]);
+</script>
+```
+
+### Complex Calculations
+
+```svelte
+<script lang="ts">
+  import { useMotionValue, useCombineMotionValues } from "motion-sv";
+  
+  const scrollY = useMotionValue(0);
+  const velocity = useMotionValue(0);
+  
+  const blur = useCombineMotionValues(() => {
+    const scroll = scrollY.get();
+    const speed = Math.abs(velocity.get());
+    return Math.min(scroll / 100 + speed / 10, 20);
+  });
+  
+  blur.subscribe([scrollY, velocity]);
+</script>
+
+<motion.div style={{ filter: `blur(${blur.value.get()}px)` }}>
+  Content with dynamic blur
+</motion.div>
+```
+
+## Use Cases
+
+<CardGroup cols={2}>
+  <Card title="Complex styling" icon="palette">
+    Combine multiple MotionValues into CSS strings
+  </Card>
+  <Card title="Derived states" icon="calculator">
+    Calculate values based on multiple inputs
+  </Card>
+  <Card title="Synchronized animations" icon="arrows-rotate">
+    Keep values in sync across components
+  </Card>
+  <Card title="Performance optimization" icon="gauge-high">
+    Batch updates from multiple sources
+  </Card>
+</CardGroup>
+
+## Notes
+
+<Note>
+The `combineValues` function is called immediately to get the initial value, then whenever any subscribed MotionValue changes.
+</Note>
+
+<Tip>
+For simpler transformations, consider using [`useTransform`](/api/use-transform) instead, which handles subscription automatically.
+</Tip>
+
+<Warning>
+Remember to call `subscribe()` with your MotionValues array, otherwise the combined value won't update automatically.
+</Warning>
+
+## Related
+
+- [useMotionTemplate](/api/use-motion-template) - Template string syntax for combining values
+- [useTransform](/api/use-transform) - Transform a single MotionValue
+- [useComputed](/api/use-computed) - Compute values with reactive dependencies

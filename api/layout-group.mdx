@@ -1,0 +1,375 @@
+---
+title: LayoutGroup
+description: Coordinate layout animations across multiple components
+---
+
+## Overview
+
+`LayoutGroup` enables coordinated layout animations between multiple components. When components within a `LayoutGroup` change position or size, they animate smoothly together, creating cohesive transitions.
+
+## Basic Usage
+
+```svelte
+<script>
+  import { Motion, LayoutGroup } from 'motion-sv';
+  let selected = $state(0);
+</script>
+
+<LayoutGroup>
+  {#snippet children({ forceRender })}
+    <div>
+      {#each [0, 1, 2] as item}
+        <Motion.div
+          layout
+          onclick={() => selected = item}
+        >
+          Item {item}
+          {#if selected === item}
+            <Motion.div layoutId="indicator" />
+          {/if}
+        </Motion.div>
+      {/each}
+    </div>
+  {/snippet}
+</LayoutGroup>
+```
+
+## Props
+
+<ParamField path="id" type="string">
+  Optional unique identifier for the layout group. Components with the same `layoutId` within this group will animate between each other.
+  
+  When nested groups have IDs, they are combined: `parent-id-child-id`
+  
+  ```svelte
+  <LayoutGroup id="tabs">
+    <!-- Components can share layoutId="indicator" within this group -->
+  </LayoutGroup>
+  ```
+</ParamField>
+
+<ParamField path="inherit" type="boolean | 'id' | 'group'" default="true">
+  Controls how child groups inherit properties from parent groups:
+  
+  - **`true`**: Inherit both id and group context from parent
+  - **`false`**: Don't inherit anything, create isolated group
+  - **`'id'`**: Only inherit and combine the parent's id
+  - **`'group'`**: Only inherit the parent's group context
+  
+  ```svelte
+  <LayoutGroup id="parent">
+    <LayoutGroup id="child" inherit={true}>
+      <!-- Effective id is "parent-child" -->
+    </LayoutGroup>
+    
+    <LayoutGroup id="isolated" inherit={false}>
+      <!-- Effective id is just "isolated" -->
+    </LayoutGroup>
+  </LayoutGroup>
+  ```
+</ParamField>
+
+## Snippet Props
+
+`LayoutGroup` provides a children snippet with helper functions:
+
+<ParamField path="forceRender" type="() => void">
+  Function to force re-render of all components in the group. Useful for triggering layout animations programmatically.
+  
+  ```svelte
+  <LayoutGroup>
+    {#snippet children({ forceRender })}
+      <button onclick={forceRender}>Force Update</button>
+      <Motion.div layout>Content</Motion.div>
+    {/snippet}
+  </LayoutGroup>
+  ```
+</ParamField>
+
+<ParamField path="key" type="() => number">
+  Function returning a reactive key that changes when the group updates. Useful for Svelte's `{#key}` block to force remounting.
+  
+  ```svelte
+  <LayoutGroup>
+    {#snippet children({ key })}
+      {#key key()}
+        <Motion.div layout>Content</Motion.div>
+      {/key}
+    {/snippet}
+  </LayoutGroup>
+  ```
+</ParamField>
+
+## How It Works
+
+LayoutGroup creates a shared context that:
+
+1. **Coordinates animations**: Components within the same group animate together
+2. **Shares layout state**: Layout measurements are shared across components
+3. **Enables shared layouts**: Components with the same `layoutId` can morph between each other
+4. **Prevents conflicts**: Isolates layout animations from other groups
+
+## Examples
+
+### Tab Indicator
+
+```svelte
+<script>
+  import { Motion, LayoutGroup } from 'motion-sv';
+  
+  let activeTab = $state(0);
+  const tabs = ['Home', 'About', 'Contact'];
+</script>
+
+<LayoutGroup>
+  {#snippet children()}
+    <div style="display: flex; gap: 1rem; position: relative;">
+      {#each tabs as tab, i}
+        <button
+          onclick={() => activeTab = i}
+          style="position: relative; padding: 0.5rem 1rem;"
+        >
+          {tab}
+          {#if activeTab === i}
+            <Motion.div
+              layoutId="active-indicator"
+              style={{
+                position: 'absolute',
+                bottom: 0,
+                left: 0,
+                right: 0,
+                height: '2px',
+                backgroundColor: 'blue'
+              }}
+              transition={{ type: 'spring', stiffness: 500, damping: 30 }}
+            />
+          {/if}
+        </button>
+      {/each}
+    </div>
+  {/snippet}
+</LayoutGroup>
+```
+
+### Animated Card Grid
+
+```svelte
+<script>
+  let expanded = $state(null);
+  const items = [1, 2, 3, 4, 5, 6];
+</script>
+
+<LayoutGroup>
+  {#snippet children()}
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;">
+      {#each items as item}
+        <Motion.div
+          layout
+          onclick={() => expanded = expanded === item ? null : item}
+          style={{
+            gridColumn: expanded === item ? 'span 3' : 'span 1',
+            padding: '2rem',
+            backgroundColor: '#f0f0f0',
+            borderRadius: '8px',
+            cursor: 'pointer'
+          }}
+          transition={{ layout: { duration: 0.3 } }}
+        >
+          <h3>Item {item}</h3>
+          {#if expanded === item}
+            <Motion.p
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.2 }}
+            >
+              Expanded content for item {item}
+            </Motion.p>
+          {/if}
+        </Motion.div>
+      {/each}
+    </div>
+  {/snippet}
+</LayoutGroup>
+```
+
+### Shared Element Transition
+
+```svelte
+<script>
+  let showDetail = $state(false);
+  let selectedId = $state('item-1');
+</script>
+
+<LayoutGroup>
+  {#snippet children()}
+    {#if !showDetail}
+      <!-- Grid View -->
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;">
+        {#each ['item-1', 'item-2', 'item-3'] as id}
+          <Motion.div
+            layoutId={id}
+            onclick={() => {
+              selectedId = id;
+              showDetail = true;
+            }}
+            style={{
+              aspectRatio: '1',
+              backgroundColor: '#3b82f6',
+              borderRadius: '8px',
+              cursor: 'pointer'
+            }}
+          />
+        {/each}
+      </div>
+    {:else}
+      <!-- Detail View -->
+      <Motion.div
+        layoutId={selectedId}
+        onclick={() => showDetail = false}
+        style={{
+          width: '100%',
+          height: '400px',
+          backgroundColor: '#3b82f6',
+          borderRadius: '8px',
+          cursor: 'pointer'
+        }}
+      />
+    {/if}
+  {/snippet}
+</LayoutGroup>
+```
+
+### Nested Layout Groups
+
+```svelte
+<script>
+  let activeSection = $state('left');
+  let activeTab = $state(0);
+</script>
+
+<LayoutGroup id="page">
+  {#snippet children()}
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+      <div>
+        <LayoutGroup id="left" inherit="id">
+          {#snippet children()}
+            {#each [0, 1, 2] as tab}
+              <Motion.div
+                layout
+                onclick={() => {
+                  activeSection = 'left';
+                  activeTab = tab;
+                }}
+              >
+                Left Tab {tab}
+                {#if activeSection === 'left' && activeTab === tab}
+                  <Motion.div layoutId="indicator" />
+                {/if}
+              </Motion.div>
+            {/each}
+          {/snippet}
+        </LayoutGroup>
+      </div>
+      
+      <div>
+        <LayoutGroup id="right" inherit="id">
+          {#snippet children()}
+            {#each [0, 1, 2] as tab}
+              <Motion.div
+                layout
+                onclick={() => {
+                  activeSection = 'right';
+                  activeTab = tab;
+                }}
+              >
+                Right Tab {tab}
+                {#if activeSection === 'right' && activeTab === tab}
+                  <Motion.div layoutId="indicator" />
+                {/if}
+              </Motion.div>
+            {/each}
+          {/snippet}
+        </LayoutGroup>
+      </div>
+    </div>
+  {/snippet}
+</LayoutGroup>
+```
+
+### Force Render on External State
+
+```svelte
+<script>
+  let sortOrder = $state('asc');
+  let items = $state([3, 1, 4, 1, 5, 9, 2, 6]);
+  
+  $effect(() => {
+    items = sortOrder === 'asc' 
+      ? [...items].sort((a, b) => a - b)
+      : [...items].sort((a, b) => b - a);
+  });
+</script>
+
+<LayoutGroup>
+  {#snippet children({ forceRender })}
+    <button onclick={() => {
+      sortOrder = sortOrder === 'asc' ? 'desc' : 'asc';
+      forceRender();
+    }}>
+      Sort: {sortOrder}
+    </button>
+    
+    <div>
+      {#each items as item, i (item)}
+        <Motion.div layout transition={{ duration: 0.3 }}>
+          {item}
+        </Motion.div>
+      {/each}
+    </div>
+  {/snippet}
+</LayoutGroup>
+```
+
+## Best Practices
+
+1. **Use with layout prop**: Components should have `layout` or `layoutId` props to participate in group animations:
+   ```svelte
+   <Motion.div layout>Animates with group</Motion.div>
+   ```
+
+2. **Unique layoutIds**: Ensure `layoutId` values are unique within a group:
+   ```svelte
+   <Motion.div layoutId="unique-id" />
+   ```
+
+3. **Performance**: Use `layout="position"` instead of `layout={true}` if only position changes:
+   ```svelte
+   <Motion.div layout="position" />
+   ```
+
+4. **Nesting**: Create isolated groups with `inherit={false}` to prevent interference:
+   ```svelte
+   <LayoutGroup inherit={false}>
+     <!-- Independent animations -->
+   </LayoutGroup>
+   ```
+
+## Type Definitions
+
+```typescript
+interface LayoutGroupProps {
+  /** Optional ID for the layout group */
+  id?: string;
+  
+  /** Controls inheritance of parent group properties */
+  inherit?: boolean | 'id' | 'group';
+}
+
+interface LayoutGroupSnippetProps {
+  /** Force re-render all components in group */
+  forceRender: () => void;
+  
+  /** Reactive key that changes on group updates */
+  key: () => number;
+}
+```

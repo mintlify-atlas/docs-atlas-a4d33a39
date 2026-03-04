@@ -1,0 +1,307 @@
+---
+title: 'useReducedMotion'
+description: 'Detect user preference for reduced motion and respect accessibility settings'
+---
+
+`useReducedMotion` provides reactive access to the user's `prefers-reduced-motion` media query. This allows you to respect user accessibility preferences and reduce or disable animations accordingly.
+
+## Import
+
+```svelte
+import { useReducedMotion } from 'motion-sv'
+```
+
+## Usage
+
+The hook returns a reactive store that updates when the user's motion preference changes:
+
+```svelte
+<script>
+  import { motion, useReducedMotion } from 'motion-sv'
+  
+  const prefersReducedMotion = useReducedMotion()
+</script>
+
+<motion.div
+  animate={{ x: 100 }}
+  transition={{ 
+    duration: $prefersReducedMotion ? 0 : 0.5 
+  }}
+>
+  Respects motion preferences
+</motion.div>
+```
+
+## Return value
+
+Returns a Svelte store that contains a boolean:
+- `true` if the user has requested reduced motion
+- `false` if the user has not requested reduced motion or the preference is not set
+
+Access the value using the `$` store syntax:
+
+```svelte
+const prefersReducedMotion = useReducedMotion()
+
+{#if $prefersReducedMotion}
+  <p>Reduced motion enabled</p>
+{:else}
+  <p>Full animations enabled</p>
+{/if}
+```
+
+## Implementation
+
+`useReducedMotion` re-exports Svelte's built-in `prefersReducedMotion` from `svelte/motion`:
+
+```typescript
+import { prefersReducedMotion } from 'svelte/motion'
+
+export function useReducedMotion() {
+  return prefersReducedMotion
+}
+```
+
+Source: [use-reduced-motion.ts:1-9](~/workspace/source/packages/motion-sv/src/lib/animation/hooks/use-reduced-motion.ts:1)
+
+## Examples
+
+### Disable animations completely
+
+Turn off all animations when reduced motion is preferred:
+
+```svelte
+<script>
+  import { motion, useReducedMotion } from 'motion-sv'
+  
+  const prefersReducedMotion = useReducedMotion()
+</script>
+
+<motion.div
+  animate={$prefersReducedMotion ? {} : { x: 100, rotate: 180 }}
+  transition={{ duration: 0.5 }}
+>
+  Content
+</motion.div>
+```
+
+### Reduce animation duration
+
+Use instant transitions instead of animated ones:
+
+```svelte
+<script>
+  import { motion, useReducedMotion } from 'motion-sv'
+  
+  const prefersReducedMotion = useReducedMotion()
+</script>
+
+<motion.div
+  animate={{ opacity: 1, y: 0 }}
+  initial={{ opacity: 0, y: 20 }}
+  transition={{ 
+    duration: $prefersReducedMotion ? 0.01 : 0.6,
+    ease: 'easeOut'
+  }}
+>
+  Fade in with reduced motion support
+</motion.div>
+```
+
+### Conditional animation types
+
+Use simpler animations when reduced motion is preferred:
+
+```svelte
+<script>
+  import { motion, useReducedMotion } from 'motion-sv'
+  
+  const prefersReducedMotion = useReducedMotion()
+  
+  $: animationProps = $prefersReducedMotion 
+    ? { opacity: 1 } // Only fade
+    : { opacity: 1, scale: 1, rotate: 360 } // Full animation
+</script>
+
+<motion.div
+  animate={animationProps}
+  initial={{ opacity: 0, scale: 0.8 }}
+  transition={{ duration: $prefersReducedMotion ? 0.1 : 0.8 }}
+>
+  Simplified animation for accessibility
+</motion.div>
+```
+
+### Toggle animation preferences
+
+Show different UI based on motion preferences:
+
+```svelte
+<script>
+  import { motion, useReducedMotion } from 'motion-sv'
+  
+  const prefersReducedMotion = useReducedMotion()
+</script>
+
+{#if $prefersReducedMotion}
+  <div class="static-content">
+    <p>Static version of content</p>
+  </div>
+{:else}
+  <motion.div
+    initial={{ opacity: 0 }}
+    animate={{ opacity: 1 }}
+    transition={{ duration: 1 }}
+  >
+    <p>Animated version of content</p>
+  </motion.div>
+{/if}
+```
+
+### Use with animation controls
+
+Combine with `useAnimationControls` for dynamic behavior:
+
+```svelte
+<script>
+  import { motion, useAnimationControls, useReducedMotion } from 'motion-sv'
+  
+  const controls = useAnimationControls()
+  const prefersReducedMotion = useReducedMotion()
+  
+  function handleClick() {
+    controls.start(
+      { scale: 1.2, rotate: 45 },
+      { duration: $prefersReducedMotion ? 0.05 : 0.5 }
+    )
+  }
+</script>
+
+<motion.button 
+  animate={controls}
+  onclick={handleClick}
+>
+  Click me
+</motion.button>
+```
+
+### Accessibility-first approach
+
+Create a wrapper component that handles reduced motion automatically:
+
+```svelte
+<!-- AccessibleMotion.svelte -->
+<script>
+  import { motion, useReducedMotion } from 'motion-sv'
+  
+  const prefersReducedMotion = useReducedMotion()
+  
+  let { 
+    animate, 
+    initial, 
+    transition = {},
+    ...restProps 
+  } = $props()
+  
+  $: adjustedTransition = {
+    ...transition,
+    duration: $prefersReducedMotion ? 0.01 : (transition.duration ?? 0.5)
+  }
+</script>
+
+<motion.div
+  {animate}
+  {initial}
+  transition={adjustedTransition}
+  {...restProps}
+>
+  <slot />
+</motion.div>
+```
+
+Use the wrapper:
+
+```svelte
+<script>
+  import AccessibleMotion from './AccessibleMotion.svelte'
+</script>
+
+<AccessibleMotion
+  animate={{ x: 100 }}
+  initial={{ x: 0 }}
+  transition={{ duration: 1 }}
+>
+  Automatically respects reduced motion
+</AccessibleMotion>
+```
+
+## Best practices
+
+<Tip>
+  **Always respect user preferences**: When `prefers-reduced-motion` is enabled, users have explicitly requested reduced motion for accessibility reasons. Always honor this preference.
+</Tip>
+
+### Recommended approach
+
+1. **Reduce, don't remove**: Consider keeping subtle animations (like opacity changes) while removing motion-intensive animations (like slides and spins)
+2. **Instant transitions**: Use very short durations (0.01s) instead of completely removing transitions to maintain visual feedback
+3. **Essential motion only**: Keep animations that convey important information or state changes
+
+```svelte
+<script>
+  const prefersReducedMotion = useReducedMotion()
+  
+  // Good: Keeps opacity but removes movement
+  $: animation = $prefersReducedMotion
+    ? { opacity: 1 }
+    : { opacity: 1, x: 100, rotate: 180 }
+</script>
+```
+
+### What to disable
+
+- Large movements (slides, parallax)
+- Rotations and 3D transforms
+- Bouncing and spring animations
+- Continuous or looping animations
+- Zoom effects
+
+### What to keep
+
+- Opacity transitions (with reduced duration)
+- Color changes
+- Subtle scale changes (1.0 to 1.05)
+- Focus indicators
+- Loading states
+
+## Browser support
+
+The `prefers-reduced-motion` media query is widely supported in modern browsers:
+
+- Chrome 74+
+- Firefox 63+
+- Safari 10.1+
+- Edge 79+
+
+## Use cases
+
+- **Accessibility compliance**: Meet WCAG 2.1 guidelines for motion reduction
+- **Vestibular disorders**: Help users who experience dizziness or nausea from motion
+- **User preferences**: Respect system-wide accessibility settings
+- **Performance**: Reduce animations on low-power devices when users have enabled reduced motion
+- **Focus issues**: Help users with ADHD or attention difficulties by reducing distracting motion
+
+## Related resources
+
+<Info>
+  Learn more about `prefers-reduced-motion` and accessibility:
+  - [MDN: prefers-reduced-motion](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion)
+  - [WCAG 2.1: Animation from Interactions](https://www.w3.org/WAI/WCAG21/Understanding/animation-from-interactions.html)
+  - [Svelte Motion documentation](https://svelte.dev/docs/svelte-motion)
+</Info>
+
+## See also
+
+- [Animation concepts](/concepts/animations) - Learn about declarative animations
+- [useAnimationControls](/hooks/use-animation-controls) - Combine with controls for dynamic behavior
+- [Transitions](/api/types/transition) - Configure animation timing and easing

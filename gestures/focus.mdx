@@ -1,0 +1,572 @@
+---
+title: "Focus"
+description: "Detect and animate focus and blur events for keyboard navigation"
+icon: "bullseye"
+---
+
+## Overview
+
+The focus gesture detects when an element receives or loses keyboard focus. This is essential for creating accessible, keyboard-navigable interfaces with visual feedback.
+
+## Basic usage
+
+Animate when an element is focused:
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+</script>
+
+<motion.input
+  type="text"
+  whileFocus={{ scale: 1.05, borderColor: "#6366f1" }}
+  placeholder="Focus me"
+/>
+```
+
+## Focus events
+
+Listen to focus and blur events:
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+
+  function handleFocus(e: FocusEvent) {
+    console.log('Element focused');
+  }
+
+  function handleBlur(e: FocusEvent) {
+    console.log('Element blurred');
+  }
+</script>
+
+<motion.input
+  type="text"
+  onfocus={handleFocus}
+  onblur={handleBlur}
+  placeholder="Focus with events"
+/>
+```
+
+## Combining with animations
+
+Create rich focus experiences with multiple animated properties:
+
+```svelte
+<motion.input
+  type="text"
+  whileFocus={{
+    scale: 1.02,
+    borderColor: "#6366f1",
+    boxShadow: "0 0 0 3px rgba(99, 102, 241, 0.1)"
+  }}
+  transition={{ duration: 0.2 }}
+  style="
+    width: 100%;
+    padding: 12px 16px;
+    border: 2px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 16px;
+    outline: none;
+  "
+  placeholder="Email address"
+/>
+```
+
+## Real-world examples
+
+### Text input with floating label
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+  let isFocused = $state(false);
+  let value = $state('');
+  
+  const hasValue = value.length > 0;
+  const isLabelFloating = isFocused || hasValue;
+</script>
+
+<div style="position: relative; margin: 20px 0;">
+  <motion.label
+    animate={{
+      y: isLabelFloating ? -24 : 0,
+      fontSize: isLabelFloating ? '12px' : '16px',
+      color: isFocused ? '#6366f1' : '#6b7280'
+    }}
+    transition={{ duration: 0.2 }}
+    style="
+      position: absolute;
+      left: 16px;
+      top: 14px;
+      pointer-events: none;
+      transform-origin: left;
+    "
+  >
+    Email address
+  </motion.label>
+  
+  <motion.input
+    type="email"
+    bind:value
+    onfocus={() => isFocused = true}
+    onblur={() => isFocused = false}
+    whileFocus={{
+      borderColor: "#6366f1",
+      boxShadow: "0 0 0 3px rgba(99, 102, 241, 0.1)"
+    }}
+    style="
+      width: 100%;
+      padding: 14px 16px;
+      border: 2px solid #e5e7eb;
+      border-radius: 8px;
+      font-size: 16px;
+      outline: none;
+      transition: border-color 0.2s;
+    "
+  />
+</div>
+```
+
+### Textarea with character count
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+  let value = $state('');
+  let isFocused = $state(false);
+  const maxLength = 280;
+  const remaining = maxLength - value.length;
+  const isNearLimit = remaining < 50;
+</script>
+
+<div style="position: relative;">
+  <motion.textarea
+    bind:value
+    onfocus={() => isFocused = true}
+    onblur={() => isFocused = false}
+    whileFocus={{
+      borderColor: "#6366f1",
+      boxShadow: "0 0 0 3px rgba(99, 102, 241, 0.1)"
+    }}
+    maxlength={maxLength}
+    style="
+      width: 100%;
+      min-height: 120px;
+      padding: 12px 16px;
+      border: 2px solid #e5e7eb;
+      border-radius: 8px;
+      font-size: 16px;
+      font-family: inherit;
+      outline: none;
+      resize: vertical;
+    "
+    placeholder="What's on your mind?"
+  />
+  
+  <motion.div
+    animate={{
+      opacity: isFocused || value ? 1 : 0,
+      y: isFocused || value ? 0 : 10
+    }}
+    style="
+      margin-top: 8px;
+      text-align: right;
+      font-size: 14px;
+      color: {isNearLimit ? '#ef4444' : '#6b7280'};
+    "
+  >
+    {remaining} characters remaining
+  </motion.div>
+</div>
+```
+
+### Search input with icon
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+  let isFocused = $state(false);
+  let searchValue = $state('');
+</script>
+
+<div style="position: relative; width: 100%; max-width: 400px;">
+  <motion.div
+    animate={{
+      color: isFocused ? '#6366f1' : '#9ca3af'
+    }}
+    style="
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+    "
+  >
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+    </svg>
+  </motion.div>
+  
+  <motion.input
+    type="search"
+    bind:value={searchValue}
+    onfocus={() => isFocused = true}
+    onblur={() => isFocused = false}
+    whileFocus={{
+      borderColor: "#6366f1",
+      boxShadow: "0 0 0 3px rgba(99, 102, 241, 0.1)"
+    }}
+    style="
+      width: 100%;
+      padding: 10px 16px 10px 40px;
+      border: 2px solid #e5e7eb;
+      border-radius: 8px;
+      font-size: 16px;
+      outline: none;
+    "
+    placeholder="Search..."
+  />
+</div>
+```
+
+### Select dropdown
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+  let isFocused = $state(false);
+</script>
+
+<div style="position: relative;">
+  <motion.select
+    onfocus={() => isFocused = true}
+    onblur={() => isFocused = false}
+    whileFocus={{
+      borderColor: "#6366f1",
+      boxShadow: "0 0 0 3px rgba(99, 102, 241, 0.1)"
+    }}
+    style="
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid #e5e7eb;
+      border-radius: 8px;
+      font-size: 16px;
+      outline: none;
+      background: white;
+      cursor: pointer;
+      appearance: none;
+    "
+  >
+    <option value="">Select an option</option>
+    <option value="1">Option 1</option>
+    <option value="2">Option 2</option>
+    <option value="3">Option 3</option>
+  </motion.select>
+  
+  <motion.div
+    animate={{
+      rotate: isFocused ? 180 : 0,
+      color: isFocused ? '#6366f1' : '#6b7280'
+    }}
+    style="
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+    "
+  >
+    <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+      <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+    </svg>
+  </motion.div>
+</div>
+```
+
+### Form with validation
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+  
+  let email = $state('');
+  let emailFocused = $state(false);
+  let emailTouched = $state(false);
+  
+  $effect(() => {
+    if (!emailFocused && emailTouched) {
+      // Email was touched and focus left
+    }
+  });
+  
+  const isEmailValid = email.includes('@') && email.includes('.');
+  const showError = emailTouched && !emailFocused && !isEmailValid && email.length > 0;
+</script>
+
+<div style="margin: 20px 0;">
+  <label style="
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 500;
+    color: #374151;
+  ">
+    Email address
+  </label>
+  
+  <motion.input
+    type="email"
+    bind:value={email}
+    onfocus={() => {
+      emailFocused = true;
+      emailTouched = true;
+    }}
+    onblur={() => emailFocused = false}
+    whileFocus={{
+      borderColor: showError ? "#ef4444" : "#6366f1",
+      boxShadow: showError 
+        ? "0 0 0 3px rgba(239, 68, 68, 0.1)"
+        : "0 0 0 3px rgba(99, 102, 241, 0.1)"
+    }}
+    animate={{
+      borderColor: showError ? "#ef4444" : "#e5e7eb"
+    }}
+    style="
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid;
+      border-radius: 8px;
+      font-size: 16px;
+      outline: none;
+    "
+    placeholder="you@example.com"
+  />
+  
+  {#if showError}
+    <motion.p
+      initial={{ opacity: 0, y: -10 }}
+      animate={{ opacity: 1, y: 0 }}
+      style="
+        margin-top: 8px;
+        font-size: 14px;
+        color: #ef4444;
+      "
+    >
+      Please enter a valid email address
+    </motion.p>
+  {/if}
+</div>
+```
+
+### Custom checkbox with focus ring
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+  let checked = $state(false);
+  let isFocused = $state(false);
+</script>
+
+<label style="display: flex; align-items: center; gap: 12px; cursor: pointer;">
+  <div style="position: relative;">
+    <input
+      type="checkbox"
+      bind:checked
+      onfocus={() => isFocused = true}
+      onblur={() => isFocused = false}
+      style="
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+      "
+    />
+    
+    <motion.div
+      animate={{
+        backgroundColor: checked ? "#6366f1" : "#ffffff",
+        borderColor: checked ? "#6366f1" : "#d1d5db",
+        boxShadow: isFocused 
+          ? "0 0 0 3px rgba(99, 102, 241, 0.2)"
+          : "0 0 0 0px rgba(99, 102, 241, 0)"
+      }}
+      style="
+        width: 20px;
+        height: 20px;
+        border: 2px solid;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      "
+    >
+      {#if checked}
+        <motion.svg
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          width="12"
+          height="12"
+          viewBox="0 0 12 12"
+          fill="none"
+        >
+          <path
+            d="M10 3L4.5 8.5L2 6"
+            stroke="white"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </motion.svg>
+      {/if}
+    </motion.div>
+  </div>
+  
+  <span style="color: #374151; user-select: none;">
+    I agree to the terms and conditions
+  </span>
+</label>
+```
+
+### Radio button group
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+  let selected = $state('option1');
+  let focusedOption = $state('');
+  
+  const options = [
+    { id: 'option1', label: 'Option 1' },
+    { id: 'option2', label: 'Option 2' },
+    { id: 'option3', label: 'Option 3' },
+  ];
+</script>
+
+<div style="display: flex; flex-direction: column; gap: 12px;">
+  {#each options as option}
+    <label style="display: flex; align-items: center; gap: 12px; cursor: pointer;">
+      <div style="position: relative;">
+        <input
+          type="radio"
+          name="options"
+          value={option.id}
+          bind:group={selected}
+          onfocus={() => focusedOption = option.id}
+          onblur={() => focusedOption = ''}
+          style="
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+          "
+        />
+        
+        <motion.div
+          animate={{
+            borderColor: selected === option.id ? "#6366f1" : "#d1d5db",
+            boxShadow: focusedOption === option.id
+              ? "0 0 0 3px rgba(99, 102, 241, 0.2)"
+              : "0 0 0 0px rgba(99, 102, 241, 0)"
+          }}
+          style="
+            width: 20px;
+            height: 20px;
+            border: 2px solid;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+          "
+        >
+          {#if selected === option.id}
+            <motion.div
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ type: "spring", stiffness: 500 }}
+              style="
+                width: 10px;
+                height: 10px;
+                border-radius: 50%;
+                background: #6366f1;
+              "
+            />
+          {/if}
+        </motion.div>
+      </div>
+      
+      <span style="color: #374151; user-select: none;">
+        {option.label}
+      </span>
+    </label>
+  {/each}
+</div>
+```
+
+## Accessibility
+
+Focus states are critical for keyboard navigation and accessibility:
+
+1. **Always provide visible focus indicators** - Users need to know which element has focus
+2. **Don't remove outlines without replacement** - If you remove the default outline, provide an alternative focus indicator
+3. **Test with keyboard** - Tab through your interface to ensure focus order makes sense
+4. **Support focus-visible** - Modern browsers support `:focus-visible` for keyboard-only focus indicators
+
+```svelte
+<motion.button
+  whileFocus={{
+    boxShadow: "0 0 0 3px rgba(99, 102, 241, 0.5)"
+  }}
+  style="
+    padding: 12px 24px;
+    background: #6366f1;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    outline: none;
+  "
+>
+  Accessible button
+</motion.button>
+```
+
+## Props
+
+### whileFocus
+
+<ParamField path="whileFocus" type="VariantLabels | TargetAndTransition">
+  Animation values to apply when element is focused.
+</ParamField>
+
+## Event handlers
+
+### onfocus
+
+<ParamField path="onfocus" type="(e: FocusEvent) => void">
+  Fires when element receives focus.
+</ParamField>
+
+### onblur
+
+<ParamField path="onblur" type="(e: FocusEvent) => void">
+  Fires when element loses focus.
+</ParamField>
+
+## Focus vs hover
+
+Understand when focus and hover are triggered:
+
+| Event | Trigger | Use case |
+|-------|---------|----------|
+| Focus | Keyboard navigation, programmatic focus | Accessibility, form inputs |
+| Hover | Mouse movement | Visual feedback, tooltips |
+
+Best practice is to support both:
+
+```svelte
+<motion.button
+  whileHover={{ scale: 1.05 }}
+  whileFocus={{ boxShadow: "0 0 0 3px rgba(99, 102, 241, 0.3)" }}
+>
+  Accessible and interactive
+</motion.button>
+```

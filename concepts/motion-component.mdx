@@ -1,0 +1,283 @@
+---
+title: Motion Component
+description: Learn how to use the Motion component to create animated elements in your Svelte applications
+icon: box
+---
+
+## Overview
+
+The `motion` component is the foundation of Motion Svelte. It wraps any HTML or SVG element and adds powerful animation capabilities through props.
+
+```svelte
+<script>
+  import { motion } from 'motion-sv';
+</script>
+
+<motion.div animate={{ x: 100 }}>
+  Hello Motion
+</motion.div>
+```
+
+## Basic Usage
+
+### Creating Motion Elements
+
+Motion components use a special syntax with dot notation to specify the element type:
+
+```svelte
+<script>
+  import { motion } from 'motion-sv';
+</script>
+
+<motion.div>A div</motion.div>
+<motion.button>A button</motion.button>
+<motion.span>A span</motion.span>
+<motion.section>A section</motion.section>
+```
+
+### SVG Support
+
+Motion Svelte automatically detects SVG elements and handles them appropriately:
+
+```svelte
+<motion.svg width="100" height="100">
+  <motion.circle
+    cx="50"
+    cy="50"
+    r="30"
+    animate={{ scale: 1.5 }}
+    transition={{ duration: 1, repeat: Infinity }}
+  />
+</motion.svg>
+```
+
+## Animation Props
+
+### initial
+
+Sets the initial state of the component before any animations run:
+
+```svelte
+<motion.div
+  initial={{ opacity: 0, y: -50 }}
+  animate={{ opacity: 1, y: 0 }}
+>
+  Fades in from above
+</motion.div>
+```
+
+<Tip>
+Set `initial={false}` to disable the initial animation on mount.
+</Tip>
+
+### animate
+
+Defines the target animation state. The component will animate from its current state to these values:
+
+```svelte
+<script>
+  let isVisible = $state(true);
+</script>
+
+<motion.div
+  animate={{
+    opacity: isVisible ? 1 : 0,
+    scale: isVisible ? 1 : 0.5,
+    rotate: isVisible ? 0 : 180
+  }}
+>
+  Animates based on state
+</motion.div>
+```
+
+### exit
+
+Defines animation that plays when the component is removed from the DOM. Must be used with `AnimatePresence`:
+
+```svelte
+<script>
+  import { motion, AnimatePresence } from 'motion-sv';
+  let show = $state(true);
+</script>
+
+<AnimatePresence>
+  {#if show}
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0, scale: 0 }}
+    >
+      I fade out when removed
+    </motion.div>
+  {/if}
+</AnimatePresence>
+```
+
+## Variants
+
+Variants let you define named animation states that can be orchestrated across components:
+
+```svelte
+<script>
+  import { motion } from 'motion-sv';
+  
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        delayChildren: 0.3,
+        staggerChildren: 0.1
+      }
+    }
+  };
+  
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0 }
+  };
+  
+  let isVisible = $state(false);
+</script>
+
+<motion.ul
+  variants={containerVariants}
+  initial="hidden"
+  animate={isVisible ? "visible" : "hidden"}
+>
+  <motion.li variants={itemVariants}>Item 1</motion.li>
+  <motion.li variants={itemVariants}>Item 2</motion.li>
+  <motion.li variants={itemVariants}>Item 3</motion.li>
+</motion.ul>
+```
+
+## Style Prop
+
+The `style` prop accepts both static and animated values:
+
+```svelte
+<script>
+  import { motion, useMotionValue } from 'motion-sv';
+  
+  const x = useMotionValue(0);
+  const opacity = useMotionValue(1);
+</script>
+
+<motion.div
+  style={{
+    x,
+    opacity,
+    backgroundColor: '#ff0000',
+    borderRadius: 8
+  }}
+>
+  Animated styles
+</motion.div>
+```
+
+## Motion Values
+
+Motion Values are reactive animation primitives that can be passed directly to motion components:
+
+```svelte
+<script>
+  import { motion, useMotionValue, useTransform } from 'motion-sv';
+  
+  const x = useMotionValue(0);
+  const opacity = useTransform(x, [-100, 0, 100], [0, 1, 0]);
+</script>
+
+<motion.div
+  drag="x"
+  style={{ x, opacity }}
+>
+  Drag me horizontally
+</motion.div>
+```
+
+<Note>
+Motion Values update outside of Svelte's reactivity system for better performance.
+</Note>
+
+## Custom Components
+
+You can use the `as` prop to render motion with a custom component or different element:
+
+```svelte
+<script>
+  import { motion } from 'motion-sv';
+  import CustomButton from './CustomButton.svelte';
+</script>
+
+<motion
+  as={CustomButton}
+  animate={{ scale: 1.1 }}
+  whileHover={{ scale: 1.2 }}
+>
+  Custom component with motion
+</motion>
+```
+
+## Props Reference
+
+### Animation Props
+
+| Prop | Type | Description |
+|------|------|-------------|
+| `initial` | `Variant \| boolean` | Initial animation state |
+| `animate` | `Variant \| AnimationControls` | Target animation state |
+| `exit` | `Variant` | Exit animation (requires AnimatePresence) |
+| `transition` | `Transition` | Animation configuration |
+| `variants` | `Variants` | Named animation states |
+
+### Style Props
+
+| Prop | Type | Description |
+|------|------|-------------|
+| `style` | `MotionStyle` | CSS styles with motion value support |
+| `transformTemplate` | `Function` | Custom transform string builder |
+
+### Event Callbacks
+
+| Prop | Type | Description |
+|------|------|-------------|
+| `onAnimationStart` | `Function` | Called when animation starts |
+| `onAnimationComplete` | `Function` | Called when animation completes |
+| `onUpdate` | `Function` | Called on every animation frame |
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Use variants for complex animations">
+    Variants make it easier to manage and orchestrate complex animation sequences across multiple components.
+  </Accordion>
+  
+  <Accordion title="Prefer transform properties">
+    Properties like `x`, `y`, `scale`, and `rotate` are GPU-accelerated and perform better than properties like `left`, `top`, or `width`.
+  </Accordion>
+  
+  <Accordion title="Use initial={false} when needed">
+    If you don't want the initial animation to play on mount, set `initial={false}` explicitly.
+  </Accordion>
+</AccordionGroup>
+
+<Warning>
+Avoid animating properties like `height` or `width` directly as they cause layout recalculation. Use `scale` instead when possible.
+</Warning>
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Animations" icon="play" href="/concepts/animations">
+    Learn about animation configuration and transitions
+  </Card>
+  <Card title="Gestures" icon="hand-pointer" href="/concepts/gestures">
+    Add interactive gestures to your components
+  </Card>
+  <Card title="Layout Animations" icon="grid" href="/concepts/layout-animations">
+    Animate layout changes automatically
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/motion">
+    Full API documentation for motion components
+  </Card>
+</CardGroup>

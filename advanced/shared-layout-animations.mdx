@@ -1,0 +1,564 @@
+---
+title: 'Shared Layout Animations'
+description: 'Using layoutId for smooth shared element transitions between different components and states'
+---
+
+# Shared Layout Animations
+
+Shared layout animations allow you to create seamless transitions between different elements that share the same `layoutId`. This creates the illusion that a single element is morphing and moving between different positions in your UI.
+
+## What is layoutId?
+
+The `layoutId` prop links different motion elements across your component tree. When an element with a `layoutId` is unmounted and another element with the same `layoutId` is mounted, Motion Svelte automatically animates between them.
+
+```svelte
+{#if showA}
+  <motion.div layoutId="shared-element">
+    Element A
+  </motion.div>
+{:else}
+  <motion.div layoutId="shared-element">
+    Element B
+  </motion.div>
+{/if}
+```
+
+## Basic Usage
+
+### Simple Toggle
+
+```svelte
+<script lang="ts">
+  import { motion, createLayoutMotion } from "motion-sv";
+
+  let isOn = $state(false);
+  const layout = createLayoutMotion(motion);
+  const toggle = layout.update.with(() => (isOn = !isOn));
+
+  const container = {
+    width: 100,
+    height: 50,
+    backgroundColor: "rgba(139, 92, 246, 0.2)",
+    borderRadius: 50,
+    padding: 10,
+    display: "flex",
+    justifyContent: isOn ? "flex-end" : "flex-start",
+    cursor: "pointer",
+  };
+
+  const handle = {
+    width: 50,
+    height: 50,
+    backgroundColor: "#8B5CF6",
+    borderRadius: "50%",
+  };
+</script>
+
+<motion.button style={container} onclick={toggle}>
+  {#if isOn}
+    <layout.div
+      style={handle}
+      layoutId="handle"
+      transition={{ type: "spring", visualDuration: 0.2, bounce: 0.2 }}
+    />
+  {:else}
+    <layout.div
+      style={handle}
+      layoutId="handle"
+      transition={{ type: "spring", visualDuration: 0.2, bounce: 0.2 }}
+    />
+  {/if}
+</motion.button>
+```
+
+## Animated Tabs
+
+One of the most common use cases for shared layout animations is animated tab underlines:
+
+```svelte
+<script lang="ts">
+  import { motion, createLayoutMotion } from "motion-sv";
+
+  const tabs = [
+    { id: "home", label: "Home", icon: "🏠" },
+    { id: "profile", label: "Profile", icon: "👤" },
+    { id: "settings", label: "Settings", icon: "⚙️" },
+  ];
+
+  let selectedTab = $state(tabs[0]);
+  const layout = createLayoutMotion(motion);
+
+  function selectTab(tab: typeof tabs[0]) {
+    return layout.update.with(() => {
+      selectedTab = tab;
+    });
+  }
+</script>
+
+<nav>
+  <layout.ul class="tabs">
+    {#each tabs as tab (tab.id)}
+      <layout.li
+        class="tab"
+        class:selected={tab.id === selectedTab.id}
+        onclick={selectTab(tab)}
+        onmouseover={selectTab(tab)}
+      >
+        {tab.icon} {tab.label}
+        {#if tab.id === selectedTab.id}
+          <layout.div
+            class="underline"
+            layoutId="underline"
+            transition={{ type: "spring", stiffness: 400, damping: 30 }}
+          />
+        {/if}
+      </layout.li>
+    {/each}
+  </layout.ul>
+</nav>
+
+<style>
+  .tabs {
+    display: flex;
+    gap: 8px;
+    list-style: none;
+    padding: 0;
+  }
+
+  .tab {
+    position: relative;
+    padding: 12px 24px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .underline {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: #8B5CF6;
+  }
+</style>
+```
+
+## Advanced Examples
+
+### Image Gallery with Lightbox
+
+Create a gallery where clicking an image expands it to fullscreen:
+
+```svelte
+<script lang="ts">
+  import { motion, createLayoutMotion, AnimatePresence } from "motion-sv";
+
+  const images = [
+    { id: 1, src: "/images/1.jpg", alt: "Image 1" },
+    { id: 2, src: "/images/2.jpg", alt: "Image 2" },
+    { id: 3, src: "/images/3.jpg", alt: "Image 3" },
+  ];
+
+  let selectedImage = $state(null);
+  const layout = createLayoutMotion(motion);
+
+  const selectImage = (img) => layout.update.with(() => {
+    selectedImage = img;
+  });
+
+  const closeImage = layout.update.with(() => {
+    selectedImage = null;
+  });
+</script>
+
+<div class="gallery">
+  {#each images as image (image.id)}
+    {#if selectedImage?.id !== image.id}
+      <layout.img
+        src={image.src}
+        alt={image.alt}
+        layoutId={`image-${image.id}`}
+        onclick={() => selectImage(image)()}
+        style={{ cursor: "pointer", borderRadius: 8 }}
+      />
+    {/if}
+  {/each}
+</div>
+
+<AnimatePresence>
+  {#if selectedImage}
+    <motion.div
+      class="lightbox"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onclick={closeImage}
+    >
+      <layout.img
+        src={selectedImage.src}
+        alt={selectedImage.alt}
+        layoutId={`image-${selectedImage.id}`}
+        transition={{ type: "spring", stiffness: 300, damping: 30 }}
+      />
+    </motion.div>
+  {/if}
+</AnimatePresence>
+
+<style>
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.9);
+    cursor: pointer;
+    z-index: 1000;
+  }
+
+  .lightbox :global(img) {
+    max-width: 90vw;
+    max-height: 90vh;
+    border-radius: 12px;
+  }
+</style>
+```
+
+### Card Expansion
+
+Transform a card from a grid item to a modal:
+
+```svelte
+<script lang="ts">
+  import { motion, createLayoutMotion, AnimatePresence } from "motion-sv";
+
+  const items = [
+    { id: 1, title: "Item 1", content: "Detailed content for item 1" },
+    { id: 2, title: "Item 2", content: "Detailed content for item 2" },
+    { id: 3, title: "Item 3", content: "Detailed content for item 3" },
+  ];
+
+  let selectedItem = $state(null);
+  const layout = createLayoutMotion(motion);
+
+  const selectItem = (item) => layout.update.with(() => {
+    selectedItem = item;
+  });
+
+  const closeItem = layout.update.with(() => {
+    selectedItem = null;
+  });
+</script>
+
+<div class="grid">
+  {#each items as item (item.id)}
+    {#if selectedItem?.id !== item.id}
+      <layout.div
+        class="card"
+        layoutId={`card-${item.id}`}
+        onclick={() => selectItem(item)()}
+      >
+        <h3>{item.title}</h3>
+      </layout.div>
+    {/if}
+  {/each}
+</div>
+
+<AnimatePresence>
+  {#if selectedItem}
+    <motion.div
+      class="modal-backdrop"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onclick={closeItem}
+    >
+      <layout.div
+        class="modal-card"
+        layoutId={`card-${selectedItem.id}`}
+        onclick={(e) => e.stopPropagation()}
+        transition={{ type: "spring", stiffness: 300, damping: 30 }}
+      >
+        <h2>{selectedItem.title}</h2>
+        <p>{selectedItem.content}</p>
+        <button onclick={closeItem}>Close</button>
+      </layout.div>
+    </motion.div>
+  {/if}
+</AnimatePresence>
+```
+
+## Layout Groups
+
+Combine `layoutId` with `LayoutGroup` to scope shared animations:
+
+```svelte
+<script lang="ts">
+  import { motion, createLayoutMotion, LayoutGroup } from "motion-sv";
+
+  const layout = createLayoutMotion(motion);
+</script>
+
+<LayoutGroup id="group-1">
+  {#snippet children({ forceRender, key })}
+    <!-- layoutId values are scoped to "group-1" -->
+    <layout.div layoutId="item" />
+  {/snippet}
+</LayoutGroup>
+
+<LayoutGroup id="group-2">
+  {#snippet children({ forceRender, key })}
+    <!-- This "item" is separate from group-1's "item" -->
+    <layout.div layoutId="item" />
+  {/snippet}
+</LayoutGroup>
+```
+
+When both a `LayoutGroup` id and `layoutId` exist, they're combined with a hyphen:
+
+```svelte
+<!-- Effective layoutId becomes "sidebar-indicator" -->
+<LayoutGroup id="sidebar">
+  {#snippet children({ forceRender, key })}
+    <layout.div layoutId="indicator" />
+  {/snippet}
+</LayoutGroup>
+```
+
+From the source (/home/daytona/workspace/source/packages/motion-sv/src/lib/components/motion/motion.svelte:104-107):
+
+```typescript
+function getLayoutId() {
+  if (layoutGroup.id && props.layoutId) return `${layoutGroup.id}-${props.layoutId}`;
+  return props.layoutId || undefined;
+}
+```
+
+## Combining with AnimatePresence
+
+For enter/exit animations alongside layout transitions:
+
+```svelte
+<script lang="ts">
+  import { motion, createLayoutMotion, AnimatePresence } from "motion-sv";
+
+  let selected = $state("a");
+  const layout = createLayoutMotion(motion);
+  const toggle = layout.update.with(() => {
+    selected = selected === "a" ? "b" : "a";
+  });
+</script>
+
+<AnimatePresence mode="wait">
+  {#if selected === "a"}
+    <layout.div
+      layoutId="content"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ type: "spring", stiffness: 300, damping: 30 }}
+    >
+      Content A
+    </layout.div>
+  {:else}
+    <layout.div
+      layoutId="content"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ type: "spring", stiffness: 300, damping: 30 }}
+    >
+      Content B
+    </layout.div>
+  {/if}
+</AnimatePresence>
+
+<button onclick={toggle}>Toggle</button>
+```
+
+## Transition Customization
+
+Different properties can have different transitions:
+
+```svelte
+<layout.div
+  layoutId="element"
+  transition={{
+    layout: {
+      type: "spring",
+      stiffness: 400,
+      damping: 30,
+    },
+    opacity: {
+      duration: 0.2,
+    },
+  }}
+/>
+```
+
+## How layoutId Works
+
+1. **Registration**: Elements with `layoutId` are tracked in a global registry
+
+2. **Unmount Detection**: When an element with a `layoutId` unmounts, Motion keeps a snapshot
+
+3. **Mount Matching**: When a new element mounts with the same `layoutId`, Motion detects the match
+
+4. **Animation**: Motion animates from the old element's position/size/styles to the new one's
+
+5. **Cleanup**: After animation completes, the snapshot is removed
+
+From the source (/home/daytona/workspace/source/packages/motion-sv/src/lib/state/motion-state.ts:144-149):
+
+```typescript
+if (this.options.layoutId) {
+  mountedLayoutIds.add(this.options.layoutId);
+  frame.render(() => {
+    mountedLayoutIds.clear();
+  });
+}
+```
+
+## Common Patterns
+
+### Navigation Indicator
+
+```svelte
+<script lang="ts">
+  const routes = ["home", "about", "contact"];
+  let currentRoute = $state("home");
+  const layout = createLayoutMotion(motion);
+</script>
+
+<nav>
+  {#each routes as route}
+    <button
+      class:active={route === currentRoute}
+      onclick={layout.update.with(() => (currentRoute = route))}
+    >
+      {route}
+      {#if route === currentRoute}
+        <layout.div class="indicator" layoutId="nav-indicator" />
+      {/if}
+    </button>
+  {/each}
+</nav>
+```
+
+### Toggle Button Group
+
+```svelte
+<script lang="ts">
+  const options = ["left", "center", "right"];
+  let selected = $state("center");
+  const layout = createLayoutMotion(motion);
+</script>
+
+<div class="button-group">
+  {#each options as option}
+    <button
+      class:selected={option === selected}
+      onclick={layout.update.with(() => (selected = option))}
+    >
+      {#if option === selected}
+        <layout.div class="bg" layoutId="button-bg" />
+      {/if}
+      <span>{option}</span>
+    </button>
+  {/each}
+</div>
+```
+
+### List to Detail View
+
+```svelte
+<script lang="ts">
+  import { motion, createLayoutMotion } from "motion-sv";
+
+  let items = [/* ... */];
+  let detailView = $state(null);
+  const layout = createLayoutMotion(motion);
+</script>
+
+{#if !detailView}
+  <div class="list">
+    {#each items as item}
+      <layout.div
+        layoutId={`item-${item.id}`}
+        onclick={layout.update.with(() => (detailView = item))}
+      >
+        {item.title}
+      </layout.div>
+    {/each}
+  </div>
+{:else}
+  <layout.div
+    layoutId={`item-${detailView.id}`}
+    transition={{ type: "spring", stiffness: 300, damping: 30 }}
+  >
+    <h1>{detailView.title}</h1>
+    <p>{detailView.description}</p>
+    <button onclick={layout.update.with(() => (detailView = null))}>
+      Back
+    </button>
+  </layout.div>
+{/if}
+```
+
+## Performance Considerations
+
+1. **Unique IDs**: Ensure `layoutId` values are unique within their scope
+2. **Minimal DOM Changes**: Shared layout animations work best with minimal structural changes
+3. **GPU Acceleration**: Motion uses `transform` for position changes (GPU-accelerated)
+4. **Avoid Too Many**: Limit the number of simultaneously animating shared layouts
+
+## Troubleshooting
+
+### Animation Doesn't Occur
+
+**Problem**: Elements don't animate between states.
+
+**Solutions**:
+- Ensure both elements have the exact same `layoutId`
+- Call `layout.update()` or use `layout.update.with()`
+- Verify both elements are `layout.` components, not `motion.` components
+- Check that elements are actually being mounted/unmounted
+
+### Janky or Broken Animation
+
+**Problem**: Animation stutters or appears broken.
+
+**Solutions**:
+- Ensure structural DOM changes are minimal
+- Avoid changing too many CSS properties simultaneously
+- Use consistent border-radius values
+- Keep z-index values consistent
+
+### Multiple Elements Animating
+
+**Problem**: Multiple elements animate when only one should.
+
+**Solutions**:
+- Ensure `layoutId` values are unique
+- Use `LayoutGroup` to scope IDs
+- Check for accidental duplicate IDs in your component tree
+
+## Best Practices
+
+1. **Use Descriptive IDs**: Name layoutIds clearly (e.g., `"user-avatar"` not `"el1"`)
+2. **Combine with AnimatePresence**: For enter/exit animations
+3. **Consistent Styling**: Keep border-radius, box-shadow consistent between states
+4. **Spring Transitions**: Use spring physics for natural motion
+5. **Avoid Inline Functions**: Wrap updates with `layout.update.with()` for better performance
+
+## Next Steps
+
+- Learn about [AnimatePresence limitations](/advanced/animate-presence-limitations)
+- Review [Performance optimization tips](/advanced/performance)
+- Explore [Layout animation deep dive](/advanced/layout-animations)

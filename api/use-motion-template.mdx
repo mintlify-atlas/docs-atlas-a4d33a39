@@ -1,0 +1,177 @@
+---
+title: "useMotionTemplate"
+description: "Combine MotionValues into a string using template literal syntax"
+icon: "code"
+---
+
+## Overview
+
+`useMotionTemplate` provides a convenient template literal syntax for combining multiple MotionValues and static strings into a single string MotionValue. It's perfect for creating dynamic CSS strings.
+
+## Function Signature
+
+```typescript
+function useMotionTemplate(
+  fragments: TemplateStringsArray,
+  ...values: Array<MotionValue | number | string>
+): MotionValue<string>
+```
+
+<ParamField path="fragments" type="TemplateStringsArray" required>
+  The template string fragments (automatically provided when using template literal syntax)
+</ParamField>
+
+<ParamField path="values" type="Array<MotionValue | number | string>" required>
+  The values to interpolate. Can be MotionValues, numbers, or strings
+</ParamField>
+
+## Usage
+
+### Drop Shadow Filter
+
+```svelte
+<script lang="ts">
+  import { motion, useSpring, useMotionValue, useMotionTemplate } from "motion-sv";
+  
+  const shadowX = useSpring(0);
+  const shadowY = useMotionValue(0);
+  
+  const shadow = useMotionTemplate`drop-shadow(${shadowX}px ${shadowY}px 20px rgba(0,0,0,0.3))`;
+  
+  function handleMove(event: MouseEvent) {
+    shadowX.set(event.clientX / 10);
+    shadowY.set(event.clientY / 10);
+  }
+</script>
+
+<motion.div
+  style={{ filter: shadow }}
+  onmousemove={handleMove}
+>
+  Move your mouse over me
+</motion.div>
+```
+
+### Gradient Background
+
+```svelte
+<script lang="ts">
+  import { useMotionValue, useMotionTemplate } from "motion-sv";
+  
+  const hue = useMotionValue(0);
+  const saturation = useMotionValue(100);
+  
+  const background = useMotionTemplate`linear-gradient(135deg, hsl(${hue}, ${saturation}%, 50%), hsl(${hue}, ${saturation}%, 30%))`;
+  
+  $effect(() => {
+    // Animate hue over time
+    const interval = setInterval(() => {
+      hue.set((hue.get() + 1) % 360);
+    }, 50);
+    
+    return () => clearInterval(interval);
+  });
+</script>
+
+<motion.div style={{ background }}>
+  Animated gradient
+</motion.div>
+```
+
+### Transform String
+
+```svelte
+<script lang="ts">
+  import { useMotionValue, useMotionTemplate } from "motion-sv";
+  
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const rotate = useMotionValue(0);
+  const scale = useMotionValue(1);
+  
+  const transform = useMotionTemplate`translate(${x}px, ${y}px) rotate(${rotate}deg) scale(${scale})`;
+</script>
+
+<motion.div style={{ transform }}>
+  Complex transform
+</motion.div>
+```
+
+### CSS Variables
+
+```svelte
+<script lang="ts">
+  import { useSpring, useMotionTemplate } from "motion-sv";
+  
+  const primary = useSpring(200); // Hue value
+  const secondary = useSpring(300);
+  
+  const cssVars = useMotionTemplate`--primary: hsl(${primary}, 70%, 50%); --secondary: hsl(${secondary}, 70%, 50%);`;
+</script>
+
+<motion.div style={cssVars}>
+  <div style="color: var(--primary)">Primary color</div>
+  <div style="color: var(--secondary)">Secondary color</div>
+</motion.div>
+```
+
+### Mixing Static and Dynamic Values
+
+```svelte
+<script lang="ts">
+  import { useMotionValue, useMotionTemplate } from "motion-sv";
+  
+  const blur = useMotionValue(0);
+  const brightness = useMotionValue(100);
+  
+  // Mix MotionValues with static strings and numbers
+  const filter = useMotionTemplate`blur(${blur}px) brightness(${brightness}%) contrast(1.2)`;
+</script>
+
+<motion.img
+  src="/image.jpg"
+  style={{ filter }}
+  alt="Filtered image"
+/>
+```
+
+## Use Cases
+
+<CardGroup cols={2}>
+  <Card title="CSS filters" icon="wand-magic-sparkles">
+    Create dynamic filter strings with blur, brightness, shadows
+  </Card>
+  <Card title="Gradients" icon="fill-drip">
+    Build animated linear or radial gradients
+  </Card>
+  <Card title="Transforms" icon="arrows-rotate">
+    Combine multiple transform functions
+  </Card>
+  <Card title="CSS variables" icon="palette">
+    Generate dynamic CSS custom properties
+  </Card>
+</CardGroup>
+
+## Notes
+
+<Tip>
+`useMotionTemplate` automatically tracks all MotionValues in the template and updates when any of them change.
+</Tip>
+
+<Note>
+Non-MotionValue arguments (numbers and strings) are treated as static values and don't trigger updates.
+</Note>
+
+<Info>
+The returned MotionValue can be used anywhere a MotionValue is accepted, including the `style` prop or passed to other hooks like `useTransform`.
+</Info>
+
+## Performance
+
+Template updates are batched and run in the `preRender` frame, ensuring smooth performance even with many interpolated values.
+
+## Related
+
+- [useCombineMotionValues](/api/use-combine-values) - Lower-level API for combining values
+- [useTransform](/api/use-transform) - Transform individual MotionValues
+- [useSpring](/api/use-spring) - Add spring physics to values

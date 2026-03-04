@@ -1,122 +1,157 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "Motion Svelte",
+  "theme": "palm",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#8B5CF6",
+    "light": "#A78BFA",
+    "dark": "#7C3AED"
   },
   "favicon": "/favicon.svg",
-  "navigation": {
-    "tabs": [
-      {
-        "tab": "Guides",
-        "groups": [
-          {
-            "group": "Getting started",
-            "pages": [
-              "index",
-              "quickstart",
-              "development"
-            ]
-          },
-          {
-            "group": "Customization",
-            "pages": [
-              "essentials/settings",
-              "essentials/navigation"
-            ]
-          },
-          {
-            "group": "Writing content",
-            "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
-            ]
-          },
-          {
-            "group": "AI tools",
-            "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
-            ]
-          }
-        ]
-      },
-      {
-        "tab": "API reference",
-        "groups": [
-          {
-            "group": "API documentation",
-            "pages": [
-              "api-reference/introduction"
-            ]
-          },
-          {
-            "group": "Endpoint examples",
-            "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
-            ]
-          }
-        ]
-      }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
   "logo": {
     "light": "/logo/light.svg",
     "dark": "/logo/dark.svg"
   },
   "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
     "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
+      "type": "github",
+      "href": "https://github.com/hanielu/motion-svelte"
     }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
   },
   "footer": {
     "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
+      "github": "https://github.com/hanielu/motion-svelte"
     }
+  },
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/motion-component",
+              "concepts/animations",
+              "concepts/gestures",
+              "concepts/layout-animations"
+            ]
+          },
+          {
+            "group": "Components",
+            "pages": [
+              "components/motion",
+              "components/animate-presence",
+              "components/layout-group",
+              "components/motion-config",
+              "components/lazy-motion",
+              "components/reorder"
+            ]
+          },
+          {
+            "group": "Animation Hooks",
+            "pages": [
+              "hooks/use-animate",
+              "hooks/use-animation-controls",
+              "hooks/use-reduced-motion"
+            ]
+          },
+          {
+            "group": "Value Hooks",
+            "pages": [
+              "hooks/use-motion-value",
+              "hooks/use-transform",
+              "hooks/use-spring",
+              "hooks/use-scroll",
+              "hooks/use-velocity",
+              "hooks/use-computed",
+              "hooks/use-in-view"
+            ]
+          },
+          {
+            "group": "Gestures",
+            "pages": [
+              "gestures/drag",
+              "gestures/hover",
+              "gestures/tap",
+              "gestures/pan",
+              "gestures/focus"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/layout-animations",
+              "advanced/shared-layout-animations",
+              "advanced/animate-presence-limitations",
+              "advanced/performance"
+            ]
+          },
+          {
+            "group": "Examples",
+            "pages": [
+              "examples/basic-animations",
+              "examples/drag-and-drop",
+              "examples/scroll-animations",
+              "examples/list-animations",
+              "examples/tabs",
+              "examples/modals"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Components",
+            "pages": [
+              "api/motion",
+              "api/animate-presence",
+              "api/layout-group",
+              "api/motion-config",
+              "api/lazy-motion",
+              "api/reorder-group",
+              "api/reorder-item"
+            ]
+          },
+          {
+            "group": "Hooks",
+            "pages": [
+              "api/use-animate",
+              "api/use-animation-controls",
+              "api/use-motion-value",
+              "api/use-transform",
+              "api/use-spring",
+              "api/use-scroll",
+              "api/use-velocity",
+              "api/use-computed",
+              "api/use-combine-values",
+              "api/use-in-view",
+              "api/use-motion-template",
+              "api/use-motion-value-event",
+              "api/use-drag-controls"
+            ]
+          },
+          {
+            "group": "Types",
+            "pages": [
+              "api/types/motion-props",
+              "api/types/animation-options",
+              "api/types/gesture-handlers",
+              "api/types/transition"
+            ]
+          }
+        ]
+      }
+    ]
   }
 }

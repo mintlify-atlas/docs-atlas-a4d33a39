@@ -1,0 +1,481 @@
+---
+title: Motion
+description: The core motion component for animating DOM and SVG elements
+---
+
+## Overview
+
+The `Motion` component is the primary building block for creating animations in Motion Svelte. It wraps any HTML or SVG element and provides props for animation, gestures, layout animations, and more.
+
+## Basic Usage
+
+```svelte
+<script>
+  import { Motion } from 'motion-sv';
+</script>
+
+<Motion.div
+  initial={{ opacity: 0, y: 20 }}
+  animate={{ opacity: 1, y: 0 }}
+  transition={{ duration: 0.5 }}
+>
+  Animated content
+</Motion.div>
+```
+
+## Props
+
+### Element Props
+
+<ParamField path="as" type="string | Component" default="'div'">
+  The HTML tag name or Svelte component to render. Can be any valid HTML element (e.g., 'div', 'button', 'svg') or a custom Svelte component.
+</ParamField>
+
+<ParamField path="ref" type="HTMLElement | SVGElement | null">
+  Reference to the underlying DOM element. Use with `bind:ref` to access the element.
+</ParamField>
+
+<ParamField path="asChild" type="boolean" default="false">
+  When true, renders the component as a child rather than wrapping it.
+</ParamField>
+
+<ParamField path="forwardMotionProps" type="boolean" default="false">
+  Whether to forward motion-specific props to the underlying element.
+</ParamField>
+
+### Animation Props
+
+<ParamField path="initial" type="VariantLabels | VariantType | boolean">
+  The initial animation state when the component mounts. Can be:
+  - An object defining initial values: `{{ opacity: 0, x: -100 }}`
+  - A variant label string: `"hidden"`
+  - `false` to disable initial animations
+  - `true` to use the "initial" variant from the `variants` prop
+</ParamField>
+
+<ParamField path="animate" type="VariantLabels | VariantType | AnimationControls">
+  The target animation state. Can be:
+  - An object defining target values: `{{ opacity: 1, x: 0 }}`
+  - A variant label string: `"visible"`
+  - Animation controls from `useAnimation()`
+</ParamField>
+
+<ParamField path="exit" type="VariantLabels | VariantType">
+  Animation to run when the component is removed from the DOM. Must be used within `<AnimatePresence>`.
+  
+  ```svelte
+  <Motion.div
+    exit={{ opacity: 0, scale: 0.8 }}
+    transition={{ duration: 0.3 }}
+  >
+    Content
+  </Motion.div>
+  ```
+</ParamField>
+
+<ParamField path="variants" type="Variants">
+  An object defining named animation states (variants) that can be referenced by `initial`, `animate`, and `exit`.
+  
+  ```svelte
+  <Motion.div
+    variants={{
+      hidden: { opacity: 0, y: 20 },
+      visible: { opacity: 1, y: 0 }
+    }}
+    initial="hidden"
+    animate="visible"
+  />
+  ```
+</ParamField>
+
+<ParamField path="transition" type="Transition">
+  Configuration for the animation transition. Supports:
+  - `duration`: Animation duration in seconds
+  - `delay`: Delay before animation starts
+  - `ease`: Easing function or array
+  - `type`: Animation type ('tween', 'spring', 'keyframes', 'inertia')
+  - Spring physics: `stiffness`, `damping`, `mass`
+  - Layout-specific transition: `layout` property
+</ParamField>
+
+<ParamField path="custom" type="any">
+  Custom data passed to variant functions. Useful for dynamic animations.
+  
+  ```svelte
+  <Motion.div
+    custom={index}
+    variants={{
+      hidden: { opacity: 0 },
+      visible: (i) => ({
+        opacity: 1,
+        transition: { delay: i * 0.1 }
+      })
+    }}
+  />
+  ```
+</ParamField>
+
+### Gesture Props
+
+<ParamField path="whileHover" type="VariantLabels | VariantType">
+  Animation state to apply while the element is hovered.
+  
+  ```svelte
+  <Motion.button whileHover={{ scale: 1.05 }}>
+    Hover me
+  </Motion.button>
+  ```
+</ParamField>
+
+<ParamField path="whilePress" type="VariantLabels | VariantType">
+  Animation state to apply while the element is pressed/clicked.
+  
+  ```svelte
+  <Motion.button whilePress={{ scale: 0.95 }}>
+    Press me
+  </Motion.button>
+  ```
+</ParamField>
+
+<ParamField path="whileFocus" type="VariantLabels | VariantType">
+  Animation state to apply while the element has focus.
+</ParamField>
+
+<ParamField path="whileInView" type="VariantLabels | VariantType">
+  Animation state to apply while the element is in the viewport.
+  
+  ```svelte
+  <Motion.div whileInView={{ opacity: 1, y: 0 }}>
+    Scroll to reveal
+  </Motion.div>
+  ```
+</ParamField>
+
+<ParamField path="whileDrag" type="VariantLabels | VariantType">
+  Animation state to apply while the element is being dragged.
+</ParamField>
+
+### Drag Props
+
+<ParamField path="drag" type="boolean | 'x' | 'y'">
+  Enable dragging. Set to `true` for both axes, or `'x'`/`'y'` for a single axis.
+  
+  ```svelte
+  <Motion.div drag>
+    Drag me anywhere
+  </Motion.div>
+  
+  <Motion.div drag="x">
+    Drag horizontally only
+  </Motion.div>
+  ```
+</ParamField>
+
+<ParamField path="dragConstraints" type="false | Partial<BoundingBox>">
+  Constraints for dragging. Can be an object with `top`, `right`, `bottom`, `left` values in pixels.
+  
+  ```svelte
+  <Motion.div
+    drag
+    dragConstraints={{ left: 0, right: 300, top: 0, bottom: 300 }}
+  />
+  ```
+</ParamField>
+
+<ParamField path="dragElastic" type="boolean | number" default="0.5">
+  The degree of elasticity when dragging beyond constraints. 0 = no elasticity, 1 = full elasticity.
+</ParamField>
+
+<ParamField path="dragMomentum" type="boolean" default="true">
+  Whether to apply momentum when drag ends.
+</ParamField>
+
+<ParamField path="dragSnapToOrigin" type="boolean">
+  If true, the element will snap back to its origin position when drag ends.
+</ParamField>
+
+<ParamField path="dragListener" type="boolean" default="true">
+  If false, prevents the element from being draggable via pointer events.
+</ParamField>
+
+<ParamField path="onDrag" type="(event: Event, info: PanInfo) => void">
+  Callback fired during dragging.
+</ParamField>
+
+<ParamField path="onDragStart" type="(event: Event, info: PanInfo) => void">
+  Callback fired when dragging starts.
+</ParamField>
+
+<ParamField path="onDragEnd" type="(event: Event, info: PanInfo) => void">
+  Callback fired when dragging ends.
+</ParamField>
+
+### Layout Animation Props
+
+<ParamField path="layout" type="boolean | 'position' | 'size'">
+  Enable automatic layout animations when the element's layout changes.
+  - `true`: Animate both position and size changes
+  - `'position'`: Only animate position changes
+  - `'size'`: Only animate size changes
+  
+  ```svelte
+  <Motion.div layout>
+    This will animate smoothly when its position or size changes
+  </Motion.div>
+  ```
+</ParamField>
+
+<ParamField path="layoutId" type="string">
+  A unique identifier for shared layout animations. Elements with the same `layoutId` will animate between each other.
+  
+  ```svelte
+  {#if showA}
+    <Motion.div layoutId="shared-element" />
+  {:else}
+    <Motion.div layoutId="shared-element" />
+  {/if}
+  ```
+</ParamField>
+
+<ParamField path="layoutRoot" type="boolean">
+  If true, creates a new layout root, isolating layout animations from parent contexts.
+</ParamField>
+
+<ParamField path="layoutScroll" type="boolean">
+  If true, layout animations will account for scroll position changes.
+</ParamField>
+
+<ParamField path="layoutDependency" type="any">
+  A value that, when changed, triggers a layout animation measurement.
+</ParamField>
+
+<ParamField path="crossfade" type="boolean" default="true">
+  Enable crossfade effect for shared layout animations between different elements with the same `layoutId`.
+</ParamField>
+
+<ParamField path="onLayoutMeasure" type="(layout: Box) => void">
+  Callback fired when layout is measured.
+</ParamField>
+
+### In-View Props
+
+<ParamField path="inView" type="VariantLabels | InViewOptions">
+  Controls animation when element enters viewport. Can be a variant label or options object.
+</ParamField>
+
+<ParamField path="inViewOptions" type="InViewOptions">
+  Configuration for viewport detection:
+  - `once`: Only trigger once
+  - `amount`: How much of the element must be visible (0-1 or 'some'/'all')
+  - `margin`: Margin around viewport for triggering
+</ParamField>
+
+<ParamField path="onViewEnter" type="(entry: IntersectionObserverEntry) => void">
+  Callback when element enters viewport.
+</ParamField>
+
+<ParamField path="onViewLeave" type="(entry: IntersectionObserverEntry) => void">
+  Callback when element leaves viewport.
+</ParamField>
+
+### Style Props
+
+<ParamField path="style" type="MotionStyle">
+  CSS styles with support for MotionValues and transform properties. All CSS properties can be animated.
+  
+  ```svelte
+  <Motion.div
+    style={{
+      backgroundColor: '#f00',
+      x: 100,
+      rotate: 45,
+      scale: 1.2
+    }}
+  />
+  ```
+</ParamField>
+
+<ParamField path="transformTemplate" type="(transform: TransformProperties, generatedTransform: string) => string">
+  Custom function to generate the transform string. Useful for custom transform ordering.
+</ParamField>
+
+### Event Callbacks
+
+<ParamField path="onAnimationStart" type="(definition: AnimationDefinition) => void">
+  Callback fired when an animation starts.
+</ParamField>
+
+<ParamField path="onAnimationComplete" type="(definition: AnimationDefinition) => void">
+  Callback fired when an animation completes.
+</ParamField>
+
+<ParamField path="onUpdate" type="(latest: ResolvedValues) => void">
+  Callback fired on every animation frame with the latest values.
+</ParamField>
+
+### Advanced Props
+
+<ParamField path="inherit" type="boolean" default="true">
+  Whether to inherit variant animations from parent motion components.
+</ParamField>
+
+<ParamField path="ignoreStrict" type="boolean">
+  If true, allows using full Motion component inside LazyMotion strict mode (with a warning).
+</ParamField>
+
+## Element Types
+
+Motion provides pre-configured components for all HTML and SVG elements:
+
+```svelte
+<Motion.div />
+<Motion.button />
+<Motion.span />
+<Motion.svg />
+<Motion.path />
+// ... and all other HTML/SVG elements
+```
+
+Or use the generic component with `as` prop:
+
+```svelte
+<Motion as="article" />
+<Motion as={CustomComponent} />
+```
+
+## Examples
+
+### Basic Animation
+
+```svelte
+<Motion.div
+  initial={{ opacity: 0, scale: 0.8 }}
+  animate={{ opacity: 1, scale: 1 }}
+  transition={{ duration: 0.5, ease: 'easeOut' }}
+>
+  Fade in and scale up
+</Motion.div>
+```
+
+### Hover and Press Animations
+
+```svelte
+<Motion.button
+  whileHover={{ scale: 1.05 }}
+  whileTap={{ scale: 0.95 }}
+  transition={{ type: 'spring', stiffness: 400, damping: 17 }}
+>
+  Interactive Button
+</Motion.button>
+```
+
+### Drag with Constraints
+
+```svelte
+<Motion.div
+  drag
+  dragConstraints={{ left: -100, right: 100, top: -100, bottom: 100 }}
+  dragElastic={0.2}
+  whileDrag={{ scale: 1.1 }}
+>
+  Drag me!
+</Motion.div>
+```
+
+### Layout Animations
+
+```svelte
+<script>
+  let isExpanded = $state(false);
+</script>
+
+<Motion.div
+  layout
+  style={{
+    width: isExpanded ? 300 : 150,
+    height: isExpanded ? 300 : 150
+  }}
+  transition={{ layout: { duration: 0.3 } }}
+  onclick={() => isExpanded = !isExpanded}
+>
+  Click to expand
+</Motion.div>
+```
+
+### Scroll-triggered Animation
+
+```svelte
+<Motion.div
+  initial={{ opacity: 0, y: 50 }}
+  whileInView={{ opacity: 1, y: 0 }}
+  inViewOptions={{ once: true, amount: 0.3 }}
+  transition={{ duration: 0.6 }}
+>
+  Appears when scrolled into view
+</Motion.div>
+```
+
+## Type Definitions
+
+```typescript
+interface MotionProps<T extends AsTag = 'div', K = unknown> {
+  as?: T;
+  asChild?: boolean;
+  ref?: HTMLElement | SVGElement | null;
+  
+  // Animation
+  initial?: VariantLabels | VariantType | boolean;
+  animate?: VariantLabels | VariantType | AnimationControls;
+  exit?: VariantLabels | VariantType;
+  variants?: Variants;
+  transition?: Transition;
+  custom?: any;
+  
+  // Gestures
+  whileHover?: VariantLabels | VariantType;
+  whilePress?: VariantLabels | VariantType;
+  whileFocus?: VariantLabels | VariantType;
+  whileInView?: VariantLabels | VariantType;
+  whileDrag?: VariantLabels | VariantType;
+  
+  // Drag
+  drag?: boolean | 'x' | 'y';
+  dragConstraints?: false | Partial<BoundingBox>;
+  dragElastic?: boolean | number;
+  dragMomentum?: boolean;
+  dragSnapToOrigin?: boolean;
+  dragListener?: boolean;
+  
+  // Layout
+  layout?: boolean | 'position' | 'size';
+  layoutId?: string;
+  layoutRoot?: boolean;
+  layoutScroll?: boolean;
+  layoutDependency?: any;
+  crossfade?: boolean;
+  
+  // In-View
+  inView?: VariantLabels | InViewOptions;
+  inViewOptions?: InViewOptions;
+  
+  // Style
+  style?: MotionStyle;
+  transformTemplate?: (transform: TransformProperties, generatedTransform: string) => string;
+  
+  // Callbacks
+  onAnimationStart?: (definition: AnimationDefinition) => void;
+  onAnimationComplete?: (definition: AnimationDefinition) => void;
+  onUpdate?: (latest: ResolvedValues) => void;
+  onDrag?: (event: Event, info: PanInfo) => void;
+  onDragStart?: (event: Event, info: PanInfo) => void;
+  onDragEnd?: (event: Event, info: PanInfo) => void;
+  onViewEnter?: (entry: IntersectionObserverEntry) => void;
+  onViewLeave?: (entry: IntersectionObserverEntry) => void;
+  onLayoutMeasure?: (layout: Box) => void;
+  
+  // Advanced
+  inherit?: boolean;
+  forwardMotionProps?: boolean;
+  ignoreStrict?: boolean;
+}
+```

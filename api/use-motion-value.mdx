@@ -1,0 +1,199 @@
+---
+title: useMotionValue
+description: Create a MotionValue to track state and velocity of animated values
+---
+
+`useMotionValue` creates a MotionValue that tracks both the state and velocity of a value. MotionValues can be used to create advanced animations and interactions.
+
+## Import
+
+```javascript
+import { useMotionValue } from 'motion-sv'
+```
+
+## Function Signature
+
+```typescript
+function useMotionValue<T>(initial: T): MotionValue<T>
+```
+
+## Parameters
+
+<ParamField path="initial" type="T" required>
+  The initial value for the MotionValue
+</ParamField>
+
+## Returns
+
+Returns a `MotionValue<T>` object with methods:
+
+- `get()`: Get the current value
+- `set(value)`: Set a new value
+- `getVelocity()`: Get the current velocity
+- `on(event, callback)`: Subscribe to change events
+
+## Usage
+
+### Basic Usage
+
+Create a MotionValue and use it in a Motion component:
+
+```svelte
+<script>
+import { Motion, useMotionValue } from 'motion-sv'
+
+const x = useMotionValue(0)
+
+function updatePosition() {
+  x.set(100)
+}
+</script>
+
+<Motion style={{ x }} />
+<button onclick={updatePosition}>Move Right</button>
+```
+
+### Manual Animation Control
+
+MotionValues allow you to manually control animations:
+
+```svelte
+<script>
+import { Motion, useMotionValue } from 'motion-sv'
+import { animate } from 'framer-motion/dom'
+
+const scale = useMotionValue(1)
+
+function growAndShrink() {
+  animate(scale, [1, 1.5, 1], { duration: 0.5 })
+}
+</script>
+
+<Motion style={{ scale }} />
+<button onclick={growAndShrink}>Pulse</button>
+```
+
+### Reading Values
+
+Access the current value and velocity:
+
+```svelte
+<script>
+import { useMotionValue } from 'motion-sv'
+
+const x = useMotionValue(0)
+
+function logState() {
+  console.log('Current value:', x.get())
+  console.log('Current velocity:', x.getVelocity())
+}
+
+x.on('change', (latest) => {
+  console.log('Value changed to:', latest)
+})
+</script>
+```
+
+### Sharing Between Components
+
+MotionValues can be shared across multiple components:
+
+```svelte
+<script>
+import { Motion, useMotionValue } from 'motion-sv'
+
+const sharedX = useMotionValue(0)
+</script>
+
+<Motion style={{ x: sharedX }} />
+<Motion style={{ x: sharedX, opacity: 0.5 }} />
+<input 
+  type="range" 
+  min="0" 
+  max="200" 
+  oninput={(e) => sharedX.set(e.target.value)}
+/>
+```
+
+## Use Cases
+
+### Interactive Dragging
+
+Manually update values during drag interactions:
+
+```svelte
+<script>
+import { Motion, useMotionValue } from 'motion-sv'
+
+const x = useMotionValue(0)
+const y = useMotionValue(0)
+
+let isDragging = false
+let startX = 0, startY = 0
+
+function handlePointerDown(e) {
+  isDragging = true
+  startX = e.clientX - x.get()
+  startY = e.clientY - y.get()
+}
+
+function handlePointerMove(e) {
+  if (!isDragging) return
+  x.set(e.clientX - startX)
+  y.set(e.clientY - startY)
+}
+
+function handlePointerUp() {
+  isDragging = false
+}
+</script>
+
+<svelte:window 
+  onpointermove={handlePointerMove}
+  onpointerup={handlePointerUp}
+/>
+
+<Motion 
+  style={{ x, y }}
+  onpointerdown={handlePointerDown}
+/>
+```
+
+### Custom Animations
+
+Build custom animation logic:
+
+```svelte
+<script>
+import { Motion, useMotionValue } from 'motion-sv'
+import { frame } from 'framer-motion/dom'
+
+const progress = useMotionValue(0)
+
+function customAnimation() {
+  let startTime = Date.now()
+  
+  const update = () => {
+    const elapsed = Date.now() - startTime
+    const newProgress = Math.min(elapsed / 2000, 1)
+    progress.set(newProgress)
+    
+    if (newProgress < 1) {
+      frame.update(update)
+    }
+  }
+  
+  frame.update(update)
+}
+</script>
+
+<Motion style={{ scaleX: progress }} />
+<button onclick={customAnimation}>Start</button>
+```
+
+## Related
+
+- [useTransform](/hooks/use-transform) - Transform MotionValue outputs
+- [useSpring](/hooks/use-spring) - Add spring physics to MotionValues
+- [useVelocity](/hooks/use-velocity) - Track velocity of MotionValues
+- [Motion Component](/components/motion) - Use MotionValues in animations

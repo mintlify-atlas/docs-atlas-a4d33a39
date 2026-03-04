@@ -1,0 +1,440 @@
+---
+title: Reorder.Group
+description: Create drag-to-reorder lists and grids
+---
+
+## Overview
+
+`Reorder.Group` is a container component that manages reorderable lists. It tracks the positions of its `Reorder.Item` children and coordinates drag-and-drop reordering animations.
+
+## Basic Usage
+
+```svelte
+<script>
+  import { Reorder } from 'motion-sv';
+  
+  let items = $state([1, 2, 3, 4, 5]);
+</script>
+
+<Reorder.Group as="ul" values={items} onReorder={(newOrder) => items = newOrder}>
+  {#each items as item (item)}
+    <Reorder.Item as="li" value={item}>
+      Item {item}
+    </Reorder.Item>
+  {/each}
+</Reorder.Group>
+```
+
+## Props
+
+### Required Props
+
+<ParamField path="values" type="V[]" required>
+  Array of values representing the current order of items. Each value should uniquely identify an item.
+  
+  ```svelte
+  <script>
+    let items = $state(['apple', 'banana', 'cherry']);
+  </script>
+  
+  <Reorder.Group values={items} onReorder={(newOrder) => items = newOrder}>
+    <!-- items -->
+  </Reorder.Group>
+  ```
+  
+  The `values` array should match the items being rendered. Each item's `value` prop must exist in this array.
+</ParamField>
+
+<ParamField path="onReorder" type="(newOrder: V[]) => void">
+  Callback fired when items are reordered. Receives the new order as an array.
+  
+  ```svelte
+  <Reorder.Group
+    values={items}
+    onReorder={(newOrder) => {
+      console.log('New order:', newOrder);
+      items = newOrder;
+    }}
+  >
+  ```
+  
+  Typically you'll update your state with the new order:
+  ```svelte
+  onReorder={(newOrder) => items = newOrder}
+  ```
+</ParamField>
+
+### Optional Props
+
+<ParamField path="axis" type="'x' | 'y'" default="'y'">
+  The axis along which items can be reordered and dragged by default.
+  
+  - **`'y'`** (default): Vertical list, drag up/down
+  - **`'x'`**: Horizontal list, drag left/right
+  
+  ```svelte
+  <!-- Vertical list -->
+  <Reorder.Group axis="y" values={items}>
+  
+  <!-- Horizontal list -->
+  <Reorder.Group axis="x" values={items}>
+  ```
+  
+  Individual items can override this with their `drag` prop.
+</ParamField>
+
+<ParamField path="as" type="string" default="'ul'">
+  The HTML element to render as the group container.
+  
+  ```svelte
+  <Reorder.Group as="ul" />  <!-- <ul> element -->
+  <Reorder.Group as="div" /> <!-- <div> element -->
+  <Reorder.Group as="ol" />  <!-- <ol> element -->
+  ```
+</ParamField>
+
+<ParamField path="ref" type="HTMLElement | null">
+  Reference to the underlying DOM element. Use with `bind:ref`.
+  
+  ```svelte
+  <script>
+    let groupElement;
+  </script>
+  
+  <Reorder.Group bind:ref={groupElement} values={items}>
+  ```
+</ParamField>
+
+### Motion Props
+
+`Reorder.Group` extends `Motion` component, so it accepts all Motion props:
+
+```svelte
+<Reorder.Group
+  values={items}
+  onReorder={handleReorder}
+  initial={{ opacity: 0 }}
+  animate={{ opacity: 1 }}
+  transition={{ duration: 0.3 }}
+>
+```
+
+See [Motion API](/api/motion) for all available props.
+
+## How It Works
+
+1. **Tracks values**: `Reorder.Group` monitors the `values` array to understand current order
+2. **Measures positions**: Automatically measures child positions on mount and layout changes
+3. **Detects reordering**: When an item is dragged, calculates if the order should change
+4. **Fires callback**: Calls `onReorder` with the new order
+5. **Updates layout**: Children animate to their new positions with layout animations
+
+## Examples
+
+### Vertical List
+
+```svelte
+<script>
+  import { Reorder } from 'motion-sv';
+  
+  let items = $state([
+    { id: 1, text: 'Task 1' },
+    { id: 2, text: 'Task 2' },
+    { id: 3, text: 'Task 3' }
+  ]);
+</script>
+
+<Reorder.Group
+  as="ul"
+  axis="y"
+  values={items}
+  onReorder={(newOrder) => items = newOrder}
+  style={{ padding: 0, listStyle: 'none' }}
+>
+  {#each items as item (item.id)}
+    <Reorder.Item
+      as="li"
+      value={item}
+      style={{
+        padding: '1rem',
+        backgroundColor: '#f0f0f0',
+        marginBottom: '0.5rem',
+        borderRadius: '4px',
+        cursor: 'grab'
+      }}
+    >
+      {item.text}
+    </Reorder.Item>
+  {/each}
+</Reorder.Group>
+```
+
+### Horizontal List
+
+```svelte
+<script>
+  let colors = $state(['red', 'blue', 'green', 'yellow']);
+</script>
+
+<Reorder.Group
+  as="div"
+  axis="x"
+  values={colors}
+  onReorder={(newOrder) => colors = newOrder}
+  style={{ display: 'flex', gap: '1rem' }}
+>
+  {#each colors as color (color)}
+    <Reorder.Item
+      value={color}
+      style={{
+        width: '100px',
+        height: '100px',
+        backgroundColor: color,
+        borderRadius: '8px',
+        cursor: 'grab'
+      }}
+    >
+      {color}
+    </Reorder.Item>
+  {/each}
+</Reorder.Group>
+```
+
+### Grid Layout
+
+```svelte
+<script>
+  let items = $state(Array.from({ length: 12 }, (_, i) => i + 1));
+</script>
+
+<Reorder.Group
+  as="div"
+  axis="y"
+  values={items}
+  onReorder={(newOrder) => items = newOrder}
+  style={{
+    display: 'grid',
+    gridTemplateColumns: 'repeat(4, 1fr)',
+    gap: '1rem'
+  }}
+>
+  {#each items as item (item)}
+    <Reorder.Item
+      value={item}
+      style={{
+        aspectRatio: '1',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: '#3b82f6',
+        borderRadius: '8px',
+        color: 'white',
+        fontSize: '1.5rem',
+        cursor: 'grab'
+      }}
+    >
+      {item}
+    </Reorder.Item>
+  {/each}
+</Reorder.Group>
+```
+
+### With Complex Data
+
+```svelte
+<script>
+  import { Reorder } from 'motion-sv';
+  
+  let tasks = $state([
+    { id: 'a', title: 'Design homepage', completed: false },
+    { id: 'b', title: 'Write documentation', completed: true },
+    { id: 'c', title: 'Fix bugs', completed: false }
+  ]);
+  
+  function toggleComplete(id) {
+    tasks = tasks.map(task =>
+      task.id === id ? { ...task, completed: !task.completed } : task
+    );
+  }
+</script>
+
+<Reorder.Group
+  as="ul"
+  values={tasks}
+  onReorder={(newOrder) => tasks = newOrder}
+>
+  {#each tasks as task (task.id)}
+    <Reorder.Item
+      as="li"
+      value={task}
+      style={{
+        padding: '1rem',
+        display: 'flex',
+        alignItems: 'center',
+        gap: '0.5rem',
+        backgroundColor: task.completed ? '#d1fae5' : '#f0f0f0'
+      }}
+    >
+      <input
+        type="checkbox"
+        checked={task.completed}
+        onchange={() => toggleComplete(task.id)}
+      />
+      <span
+        style={{
+          textDecoration: task.completed ? 'line-through' : 'none'
+        }}
+      >
+        {task.title}
+      </span>
+    </Reorder.Item>
+  {/each}
+</Reorder.Group>
+```
+
+### With Animation Transitions
+
+```svelte
+<script>
+  let items = $state([1, 2, 3, 4, 5]);
+</script>
+
+<Reorder.Group
+  as="ul"
+  values={items}
+  onReorder={(newOrder) => items = newOrder}
+  initial={{ opacity: 0 }}
+  animate={{ opacity: 1 }}
+  transition={{ staggerChildren: 0.1 }}
+>
+  {#each items as item (item)}
+    <Reorder.Item
+      value={item}
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -20 }}
+      transition={{
+        type: 'spring',
+        stiffness: 400,
+        damping: 30
+      }}
+    >
+      Item {item}
+    </Reorder.Item>
+  {/each}
+</Reorder.Group>
+```
+
+### With Add/Remove Items
+
+```svelte
+<script>
+  import { Reorder, AnimatePresence } from 'motion-sv';
+  
+  let items = $state([1, 2, 3]);
+  let nextId = 4;
+  
+  function addItem() {
+    items = [...items, nextId++];
+  }
+  
+  function removeItem(item) {
+    items = items.filter(i => i !== item);
+  }
+</script>
+
+<button onclick={addItem}>Add Item</button>
+
+<AnimatePresence>
+  <Reorder.Group values={items} onReorder={(newOrder) => items = newOrder}>
+    {#each items as item (item)}
+      <Reorder.Item
+        value={item}
+        initial={{ opacity: 0, scale: 0.8 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.8 }}
+      >
+        Item {item}
+        <button onclick={() => removeItem(item)}>Remove</button>
+      </Reorder.Item>
+    {/each}
+  </Reorder.Group>
+</AnimatePresence>
+```
+
+## Best Practices
+
+1. **Use unique keys**: Always provide unique keys in `{#each}` blocks:
+   ```svelte
+   {#each items as item (item.id)}
+   ```
+
+2. **Match values to items**: Ensure `values` array matches rendered items:
+   ```svelte
+   <Reorder.Group values={items}>
+     {#each items as item (item.id)}
+       <Reorder.Item value={item} />
+     {/each}
+   </Reorder.Group>
+   ```
+
+3. **Update state in onReorder**: Always update your state with the new order:
+   ```svelte
+   onReorder={(newOrder) => items = newOrder}
+   ```
+
+4. **Use appropriate axis**: Match axis to your layout:
+   ```svelte
+   <Reorder.Group axis="y" /> <!-- Vertical -->
+   <Reorder.Group axis="x" /> <!-- Horizontal -->
+   ```
+
+5. **Add cursor feedback**: Help users understand items are draggable:
+   ```svelte
+   style={{ cursor: 'grab' }}
+   ```
+
+## Accessibility
+
+The reorder group is interactive and should be accessible:
+
+```svelte
+<Reorder.Group
+  values={items}
+  onReorder={handleReorder}
+  role="list"
+  aria-label="Reorderable task list"
+>
+  {#each items as item (item.id)}
+    <Reorder.Item
+      value={item}
+      role="listitem"
+      tabindex="0"
+      aria-label="Drag to reorder {item.title}"
+    >
+      {item.title}
+    </Reorder.Item>
+  {/each}
+</Reorder.Group>
+```
+
+## Type Definitions
+
+```typescript
+interface GroupProps<V> extends MotionProps {
+  /** The axis to reorder along */
+  axis?: 'x' | 'y';
+  
+  /** Array of values in current order */
+  values: V[];
+  
+  /** Callback fired when order changes */
+  onReorder?: (newOrder: V[]) => void;
+  
+  /** HTML element to render */
+  as?: string;
+  
+  /** Reference to the element */
+  ref?: HTMLElement | null;
+}
+```

@@ -1,0 +1,83 @@
+---
+title: Introduction
+description: A Svelte 5 animation library based on Framer Motion that makes it easy to create fluid, production-ready animations
+---
+
+## What is Motion Svelte?
+
+Motion Svelte is a powerful animation library for Svelte 5 that brings the popular Framer Motion API to Svelte applications. It provides a simple, declarative way to create sophisticated animations with minimal code.
+
+<Note>
+  Motion Svelte requires **Svelte 5.0.0 or higher** and is based on the Motion for Vue implementation.
+</Note>
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card title="Declarative Animations" icon="wand-magic-sparkles">
+    Animate elements with simple props like `animate`, `initial`, and `exit`
+  </Card>
+  <Card title="Layout Animations" icon="arrows-up-down-left-right">
+    Automatically animate layout changes with the `layout` prop
+  </Card>
+  <Card title="Gesture Support" icon="hand-pointer">
+    Built-in support for drag, hover, press, and pan gestures
+  </Card>
+  <Card title="Enter/Exit Animations" icon="right-left">
+    Animate elements as they appear and disappear with AnimatePresence
+  </Card>
+  <Card title="Spring Physics" icon="arrows-spin">
+    Natural-feeling animations powered by spring physics
+  </Card>
+  <Card title="Motion Values" icon="gauge-high">
+    Create reactive values that can drive animations and transformations
+  </Card>
+</CardGroup>
+
+## Quick Example
+
+Here's a simple example of animating a div:
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+</script>
+
+<motion.div animate={{ x: 100 }}>Hello</motion.div>
+```
+
+This will animate the div 100 pixels to the right when it mounts.
+
+## Framer Motion Compatibility
+
+Motion Svelte implements most of the Framer Motion API, with a few key differences due to Svelte's reactive model:
+
+- **Layout animations** require the `createLayoutMotion` helper since Svelte lacks a `beforeUpdate` lifecycle hook
+- **AnimatePresence** has some limitations compared to React's implementation
+- All animation props and features work similarly to Framer Motion
+
+<Check>
+  If you're familiar with Framer Motion, you'll feel right at home with Motion Svelte!
+</Check>
+
+## Use Cases
+
+Motion Svelte is perfect for:
+
+- **UI Transitions**: Smooth page transitions and navigation animations
+- **Interactive Elements**: Animated buttons, cards, and interactive components
+- **Data Visualization**: Animated charts and data-driven animations
+- **Onboarding Flows**: Engaging user onboarding experiences
+- **Loading States**: Polished loading animations and skeleton screens
+- **Micro-interactions**: Delightful hover effects and feedback animations
+
+## Next Steps
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Get started by installing Motion Svelte in your project
+  </Card>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Learn the basics with a complete working example
+  </Card>
+</CardGroup>

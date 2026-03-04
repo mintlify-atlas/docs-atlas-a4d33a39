@@ -1,0 +1,392 @@
+---
+title: useVelocity
+description: Track the velocity of a MotionValue in real-time
+---
+
+`useVelocity` creates a MotionValue that tracks the velocity (rate of change) of another MotionValue. Useful for velocity-based animations and interactions.
+
+## Import
+
+```javascript
+import { useVelocity } from 'motion-sv'
+```
+
+## Function Signature
+
+```typescript
+function useVelocity(
+  value: MotionValue<number>
+): MotionValue<number>
+```
+
+## Parameters
+
+<ParamField path="value" type="MotionValue<number>" required>
+  The MotionValue to track velocity for
+</ParamField>
+
+## Returns
+
+Returns a `MotionValue<number>` that represents the velocity (units per second) of the input value.
+
+## Usage
+
+### Basic Velocity Tracking
+
+Track the velocity of a moving element:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useVelocity } from 'motion-sv'
+
+const x = useMotionValue(0)
+const xVelocity = useVelocity(x)
+
+let velocityDisplay = $state(0)
+
+xVelocity.on('change', (v) => {
+  velocityDisplay = Math.round(v)
+})
+</script>
+
+<Motion
+  drag="x"
+  style={{ x }}
+/>
+<p>Velocity: {velocityDisplay} px/s</p>
+```
+
+### Velocity-Based Animations
+
+Create animations that respond to velocity:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useVelocity, useTransform } from 'motion-sv'
+
+const x = useMotionValue(0)
+const xVelocity = useVelocity(x)
+
+// Scale based on velocity
+const scale = useTransform(
+  xVelocity,
+  [-1000, 0, 1000],
+  [0.5, 1, 1.5]
+)
+
+// Rotate based on velocity direction
+const rotate = useTransform(
+  xVelocity,
+  (v) => v * 0.05
+)
+</script>
+
+<Motion
+  drag="x"
+  style={{ x, scale, rotate }}
+/>
+```
+
+### Acceleration Tracking
+
+Track acceleration by measuring velocity of velocity:
+
+```svelte
+<script>
+import { useMotionValue, useVelocity } from 'motion-sv'
+
+const x = useMotionValue(0)
+const xVelocity = useVelocity(x)
+const xAcceleration = useVelocity(xVelocity)
+
+let stats = $state({ velocity: 0, acceleration: 0 })
+
+xVelocity.on('change', (v) => {
+  stats.velocity = Math.round(v)
+})
+
+xAcceleration.on('change', (a) => {
+  stats.acceleration = Math.round(a)
+})
+</script>
+
+<p>Velocity: {stats.velocity} px/s</p>
+<p>Acceleration: {stats.acceleration} px/s²</p>
+```
+
+### Scroll Velocity
+
+Track how fast the user is scrolling:
+
+```svelte
+<script>
+import { Motion, useScroll, useVelocity, useTransform } from 'motion-sv'
+
+const { scrollY } = useScroll()
+const scrollVelocity = useVelocity(scrollY)
+
+// Blur content based on scroll speed
+const blur = useTransform(
+  scrollVelocity,
+  (v) => Math.min(Math.abs(v) / 100, 10)
+)
+</script>
+
+<Motion.div style={{ filter: `blur(${blur.get()}px)` }}>
+  Content blurs when scrolling fast
+</Motion.div>
+```
+
+## Use Cases
+
+### Velocity-Based Blur
+
+Blur elements based on motion speed:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useVelocity, useTransform } from 'motion-sv'
+
+const x = useMotionValue(0)
+const xVelocity = useVelocity(x)
+
+const blur = useTransform(
+  xVelocity,
+  (v) => Math.abs(v) / 100
+)
+</script>
+
+<Motion
+  drag="x"
+  style={{
+    x,
+    filter: `blur(${blur.get()}px)`
+  }}
+/>
+```
+
+### Motion Trails
+
+Create trailing effects based on velocity:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useVelocity, useTransform } from 'motion-sv'
+
+const x = useMotionValue(0)
+const xVelocity = useVelocity(x)
+
+// Stretch element based on velocity
+const scaleX = useTransform(
+  xVelocity,
+  (v) => 1 + Math.abs(v) / 1000
+)
+
+const skewX = useTransform(
+  xVelocity,
+  (v) => v / 100
+)
+</script>
+
+<Motion
+  drag="x"
+  style={{ x, scaleX, skewX }}
+/>
+```
+
+### Swipe Detection
+
+Detect fast swipe gestures:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useVelocity } from 'motion-sv'
+
+const x = useMotionValue(0)
+const xVelocity = useVelocity(x)
+
+const SWIPE_THRESHOLD = 500
+
+function handleDragEnd() {
+  const velocity = xVelocity.get()
+  
+  if (Math.abs(velocity) > SWIPE_THRESHOLD) {
+    // Swipe detected!
+    if (velocity > 0) {
+      console.log('Swiped right')
+    } else {
+      console.log('Swiped left')
+    }
+  }
+}
+</script>
+
+<Motion
+  drag="x"
+  style={{ x }}
+  ondragend={handleDragEnd}
+/>
+```
+
+### Velocity-Based Momentum
+
+Add momentum to drag interactions:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useVelocity, useSpring } from 'motion-sv'
+import { animate } from 'framer-motion/dom'
+
+const x = useMotionValue(0)
+const xVelocity = useVelocity(x)
+
+function handleDragEnd() {
+  const velocity = xVelocity.get()
+  
+  // Continue motion with momentum
+  const target = x.get() + velocity * 0.5
+  
+  animate(x, target, {
+    type: 'spring',
+    velocity: velocity
+  })
+}
+</script>
+
+<Motion
+  drag="x"
+  dragConstraints={{ left: -200, right: 200 }}
+  style={{ x }}
+  ondragend={handleDragEnd}
+/>
+```
+
+### Speed-Based Effects
+
+Change visual effects based on movement speed:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useVelocity, useTransform } from 'motion-sv'
+
+const x = useMotionValue(0)
+const xVelocity = useVelocity(x)
+
+// Opacity decreases with speed
+const opacity = useTransform(
+  xVelocity,
+  (v) => Math.max(1 - Math.abs(v) / 2000, 0.3)
+)
+
+// Color changes with speed
+const hue = useTransform(
+  xVelocity,
+  (v) => Math.abs(v) / 10 % 360
+)
+</script>
+
+<Motion
+  drag="x"
+  style={{
+    x,
+    opacity,
+    backgroundColor: `hsl(${hue.get()}, 100%, 50%)`
+  }}
+/>
+```
+
+### Directional Indicators
+
+Show motion direction visually:
+
+```svelte
+<script>
+import { Motion, useMotionValue, useVelocity, useTransform } from 'motion-sv'
+
+const x = useMotionValue(0)
+const xVelocity = useVelocity(x)
+
+// Arrow points in direction of motion
+const arrowRotation = useTransform(xVelocity, (v) => {
+  if (Math.abs(v) < 10) return 0
+  return v > 0 ? 0 : 180
+})
+
+const arrowOpacity = useTransform(
+  xVelocity,
+  (v) => Math.min(Math.abs(v) / 500, 1)
+)
+</script>
+
+<Motion drag="x" style={{ x }}>
+  <div class="element" />
+  <Motion.div 
+    class="arrow"
+    style={{ rotate: arrowRotation, opacity: arrowOpacity }}
+  >
+    →
+  </Motion.div>
+</Motion>
+```
+
+### Performance Monitoring
+
+Monitor animation performance:
+
+```svelte
+<script>
+import { useMotionValue, useVelocity } from 'motion-sv'
+
+const x = useMotionValue(0)
+const xVelocity = useVelocity(x)
+
+let maxVelocity = $state(0)
+let avgVelocity = $state(0)
+let samples = []
+
+xVelocity.on('change', (v) => {
+  const absVelocity = Math.abs(v)
+  maxVelocity = Math.max(maxVelocity, absVelocity)
+  
+  samples.push(absVelocity)
+  if (samples.length > 60) samples.shift()
+  
+  avgVelocity = samples.reduce((a, b) => a + b, 0) / samples.length
+})
+</script>
+
+<div class="stats">
+  <p>Max Velocity: {Math.round(maxVelocity)} px/s</p>
+  <p>Avg Velocity: {Math.round(avgVelocity)} px/s</p>
+</div>
+```
+
+## How It Works
+
+Velocity is calculated as the rate of change of a value over time:
+
+- Measured in units per second (e.g., pixels per second)
+- Positive values indicate increasing/rightward/downward motion
+- Negative values indicate decreasing/leftward/upward motion
+- Zero when the value is not changing
+
+`useVelocity` automatically:
+- Updates every frame while the value is changing
+- Stops updating when velocity reaches zero
+- Uses efficient frame scheduling
+
+## Performance
+
+Velocity tracking is optimized:
+
+- Only updates when source value changes
+- Stops scheduling updates when velocity is zero
+- No Svelte component re-renders
+- Efficient through MotionValue system
+
+## Related
+
+- [useMotionValue](/hooks/use-motion-value) - Create MotionValues
+- [useTransform](/hooks/use-transform) - Transform velocity values
+- [useSpring](/hooks/use-spring) - Apply spring physics
+- [Motion Component](/components/motion) - Create draggable elements

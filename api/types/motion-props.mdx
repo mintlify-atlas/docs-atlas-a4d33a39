@@ -1,0 +1,226 @@
+---
+title: MotionProps
+description: Core interface for Motion Svelte component props
+---
+
+The `MotionProps` interface defines the primary properties available to all Motion Svelte components. It extends the base `Options` interface with component-specific settings.
+
+## Type Definition
+
+```typescript
+interface MotionProps<T extends AsTag = "div", K = unknown>
+  extends Omit<Options<K>, "motionConfig" | "layoutGroup"> {
+  as?: T;
+  asChild?: boolean;
+  ref?: HTMLElement | SVGElement | null;
+  whileDrag?: VariantLabels | TargetAndTransition;
+  whileHover?: VariantLabels | TargetAndTransition;
+  whilePress?: VariantLabels | TargetAndTransition;
+  whileInView?: VariantLabels | TargetAndTransition;
+  whileFocus?: VariantLabels | TargetAndTransition;
+  forwardMotionProps?: boolean;
+  ignoreStrict?: boolean;
+}
+```
+
+## Properties
+
+<ResponseField name="as" type="AsTag" default="div">
+  The HTML element or component to render. Can be any valid HTML tag name or Svelte component.
+
+  ```svelte
+  <Motion as="section" />
+  <Motion as="button" />
+  ```
+</ResponseField>
+
+<ResponseField name="asChild" type="boolean" default="false">
+  When `true`, Motion will not render its own element but instead forward props to its child element.
+
+  ```svelte
+  <Motion asChild animate={{ opacity: 1 }}>
+    <div>This div receives motion props</div>
+  </Motion>
+  ```
+</ResponseField>
+
+<ResponseField name="ref" type="HTMLElement | SVGElement | null">
+  Reference to the underlying DOM element.
+
+  ```svelte
+  <script>
+    let element = $state(null);
+  </script>
+
+  <Motion bind:ref={element} />
+  ```
+</ResponseField>
+
+<ResponseField name="whileDrag" type="VariantLabels | TargetAndTransition">
+  Animation to apply while the element is being dragged. See [Gesture Handlers](/api/types/gesture-handlers) for more details.
+
+  ```svelte
+  <Motion
+    drag
+    whileDrag={{ scale: 1.2, cursor: "grabbing" }}
+  />
+  ```
+</ResponseField>
+
+<ResponseField name="whileHover" type="VariantLabels | TargetAndTransition">
+  Animation to apply while the element is hovered.
+
+  ```svelte
+  <Motion whileHover={{ scale: 1.05 }} />
+  ```
+</ResponseField>
+
+<ResponseField name="whilePress" type="VariantLabels | TargetAndTransition">
+  Animation to apply while the element is pressed.
+
+  ```svelte
+  <Motion whilePress={{ scale: 0.95 }} />
+  ```
+</ResponseField>
+
+<ResponseField name="whileInView" type="VariantLabels | TargetAndTransition">
+  Animation to apply while the element is in viewport.
+
+  ```svelte
+  <Motion
+    initial={{ opacity: 0 }}
+    whileInView={{ opacity: 1 }}
+  />
+  ```
+</ResponseField>
+
+<ResponseField name="whileFocus" type="VariantLabels | TargetAndTransition">
+  Animation to apply while the element has focus.
+
+  ```svelte
+  <Motion
+    as="input"
+    whileFocus={{ borderColor: "#0066ff" }}
+  />
+  ```
+</ResponseField>
+
+<ResponseField name="forwardMotionProps" type="boolean" default="false">
+  Whether to forward Motion props to the child component. Useful with `asChild`.
+</ResponseField>
+
+<ResponseField name="ignoreStrict" type="boolean" default="false">
+  Bypass strict mode warnings for this component.
+</ResponseField>
+
+## Inherited Properties
+
+`MotionProps` extends the [Options](#options-interface) interface, which includes:
+
+- Animation props (`initial`, `animate`, `exit`, `transition`)
+- [Gesture handlers](/api/types/gesture-handlers) (drag, hover, press, focus, pan, in-view)
+- Layout animation props (`layout`, `layoutId`)
+- Style and transform props
+- Variant definitions
+
+## Options Interface
+
+The `Options` interface provides the core animation and interaction properties:
+
+```typescript
+interface Options<T = any> {
+  // Animation
+  initial?: VariantLabels | VariantType | boolean;
+  animate?: VariantLabels | VariantType | AnimationControls;
+  exit?: VariantLabels | VariantType;
+  transition?: Transition;
+  variants?: Variants;
+  
+  // Style
+  style?: MotionStyle;
+  transformTemplate?: (transform: TransformProperties, generatedTransform: string) => string;
+  
+  // Lifecycle
+  onAnimationStart?: (definition: Options["animate"]) => void;
+  onAnimationComplete?: (definition: Options["animate"]) => void;
+  onUpdate?: (latest: ResolvedValues) => void;
+  
+  // Svelte specific
+  children?: Snippet;
+  class?: ClassValue;
+  ref?: HTMLElement | SVGElement | null;
+  
+  // Context
+  custom?: T;
+  inherit?: boolean;
+}
+```
+
+## Usage Examples
+
+### Basic Animation
+
+```svelte
+<script>
+  import { Motion } from "motion-sv";
+</script>
+
+<Motion
+  initial={{ opacity: 0, y: 20 }}
+  animate={{ opacity: 1, y: 0 }}
+  transition={{ duration: 0.5 }}
+>
+  Animated content
+</Motion>
+```
+
+### With Gestures
+
+```svelte
+<Motion
+  drag
+  whileHover={{ scale: 1.05 }}
+  whileDrag={{ scale: 1.1, cursor: "grabbing" }}
+  whilePress={{ scale: 0.95 }}
+>
+  Drag me!
+</Motion>
+```
+
+### Custom Element
+
+```svelte
+<Motion
+  as="button"
+  whileHover={{ backgroundColor: "#0066ff" }}
+  whilePress={{ scale: 0.95 }}
+>
+  Click me
+</Motion>
+```
+
+### With Variants
+
+```svelte
+<script>
+  const variants = {
+    hidden: { opacity: 0, x: -100 },
+    visible: { opacity: 1, x: 0 },
+  };
+</script>
+
+<Motion
+  variants={variants}
+  initial="hidden"
+  animate="visible"
+>
+  Content with variants
+</Motion>
+```
+
+## Related
+
+- [Animation Options](/api/types/animation-options) - Animation configuration types
+- [Gesture Handlers](/api/types/gesture-handlers) - Gesture event handler types
+- [Transition](/api/types/transition) - Transition configuration types
+- [Motion Component](/api/motion) - Main component documentation

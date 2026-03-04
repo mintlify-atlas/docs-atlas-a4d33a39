@@ -1,80 +1,265 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quick Start
+description: Create your first animations with Motion Svelte in minutes
 ---
 
-## Get started in three steps
+## Your First Animation
 
-Get your documentation site running locally and make your first customization.
+Let's create a simple animation to get you started with Motion Svelte.
 
-### Step 1: Set up your local environment
+<Steps>
+  <Step title="Import the motion component">
+    Start by importing `motion` from Motion Svelte:
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    ```svelte
+    <script lang="ts">
+      import { motion } from "motion-sv";
+    </script>
+    ```
+  </Step>
 
-### Step 2: Deploy your changes
+  <Step title="Use motion elements">
+    Replace any HTML element with a `motion` component. Add the `animate` prop to define the animation:
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    ```svelte
+    <motion.div animate={{ x: 100 }}>
+      Hello World
+    </motion.div>
+    ```
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    This will slide the div 100 pixels to the right.
+  </Step>
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+  <Step title="Add initial state">
+    Use the `initial` prop to set the starting state:
 
-### Step 3: Go live
+    ```svelte
+    <motion.div 
+      initial={{ opacity: 0, y: -20 }}
+      animate={{ opacity: 1, y: 0 }}
+    >
+      Fades in and slides down
+    </motion.div>
+    ```
+  </Step>
+</Steps>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+## Complete Working Example
 
-## Next steps
+Here's a complete example that demonstrates several key features:
 
-Now that you have your docs running, explore these key features:
+```svelte
+<script lang="ts">
+  import { motion, AnimatePresence } from "motion-sv";
+  
+  let isVisible = $state(true);
+  
+  const boxStyles = {
+    width: 100,
+    height: 100,
+    backgroundColor: "#0cdcf7",
+    borderRadius: "10px",
+  };
+</script>
 
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
+<div style="display: flex; flex-direction: column; gap: 20px;">
+  <AnimatePresence>
+    {#if isVisible}
+      <motion.div
+        initial={{ opacity: 0, scale: 0, rotate: 0 }}
+        animate={{ opacity: 1, scale: 1, rotate: 45 }}
+        exit={{ opacity: 0, scale: 0, rotate: 0 }}
+        style={boxStyles}
+        whileHover={{ scale: 1.1 }}
+      />
+    {/if}
+  </AnimatePresence>
+  
+  <button onclick={() => isVisible = !isVisible}>
+    {isVisible ? "Hide" : "Show"}
+  </button>
+</div>
+```
 
 <Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
+  This example uses `AnimatePresence` to animate the element when it's added or removed from the DOM.
 </Note>
+
+## Common Animation Props
+
+Here are the most commonly used animation props:
+
+### `animate`
+The target state to animate to:
+
+```svelte
+<motion.div animate={{ x: 100, opacity: 1 }} />
+```
+
+### `initial`
+The initial state before animation starts:
+
+```svelte
+<motion.div initial={{ x: 0, opacity: 0 }} animate={{ x: 100, opacity: 1 }} />
+```
+
+### `exit`
+The state to animate to when the component is removed (requires `AnimatePresence`):
+
+```svelte
+<AnimatePresence>
+  {#if show}
+    <motion.div exit={{ opacity: 0 }} />
+  {/if}
+</AnimatePresence>
+```
+
+### `transition`
+Customize the animation's characteristics:
+
+```svelte
+<motion.div 
+  animate={{ x: 100 }}
+  transition={{ duration: 0.5, ease: "easeInOut" }}
+/>
+```
+
+### Gesture Props
+
+Add interactive animations with gesture props:
+
+```svelte
+<motion.button
+  whileHover={{ scale: 1.1 }}
+  whileTap={{ scale: 0.95 }}
+  whileDrag={{ scale: 1.2 }}
+  drag
+>
+  Drag me!
+</motion.button>
+```
+
+## Layout Animations
+
+Motion Svelte requires a special helper for layout animations due to Svelte's lifecycle limitations:
+
+```svelte
+<script lang="ts">
+  import { motion, createLayoutMotion } from "motion-sv";
+  
+  let isOn = $state(false);
+  
+  const layout = createLayoutMotion();
+  const toggle = layout.update.with(() => isOn = !isOn);
+  
+  const containerStyle = {
+    width: 100,
+    height: 50,
+    backgroundColor: "#e0e0e0",
+    borderRadius: 50,
+    display: "flex",
+    padding: 10,
+  };
+  
+  const handleStyle = {
+    width: 50,
+    height: 50,
+    backgroundColor: "#9911ff",
+    borderRadius: "50%",
+  };
+</script>
+
+<motion.button 
+  style={{ ...containerStyle, justifyContent: isOn ? "flex-end" : "flex-start" }}
+  onclick={toggle}
+>
+  {#if isOn}
+    <layout.div
+      style={handleStyle}
+      layoutId="handle"
+      transition={{ type: "spring", visualDuration: 0.2, bounce: 0.2 }}
+    />
+  {:else}
+    <layout.div
+      style={handleStyle}
+      layoutId="handle"
+      transition={{ type: "spring", visualDuration: 0.2, bounce: 0.2 }}
+    />
+  {/if}
+</motion.button>
+```
+
+<Warning>
+  Layout animations require the `createLayoutMotion()` helper and the `layout.update()` or `layout.update.with()` method to track layout changes.
+</Warning>
+
+## Drag and Drop
+
+Make any element draggable:
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+</script>
+
+<motion.div
+  drag
+  dragConstraints={{ left: 0, right: 200, top: 0, bottom: 200 }}
+  style={{
+    width: 100,
+    height: 100,
+    backgroundColor: "#ff0055",
+    borderRadius: 10
+  }}
+>
+  Drag me!
+</motion.div>
+```
+
+<Tip>
+  Use `drag="x"` or `drag="y"` to constrain dragging to a single axis.
+</Tip>
+
+## Spring Animations
+
+Create natural-feeling animations with spring physics:
+
+```svelte
+<motion.div
+  animate={{ x: 100 }}
+  transition={{
+    type: "spring",
+    stiffness: 100,
+    damping: 10,
+    mass: 1
+  }}
+/>
+```
+
+## What's Next?
+
+Now that you understand the basics, explore more advanced features:
+
+<CardGroup cols={2}>
+  <Card title="Animation Props" icon="sliders" href="/api/types/motion-props">
+    Learn about all available animation properties
+  </Card>
+  <Card title="Gestures" icon="hand-pointer" href="/concepts/gestures">
+    Add interactive drag, hover, and tap animations
+  </Card>
+  <Card title="Layout Animations" icon="arrows-up-down-left-right" href="/concepts/layout-animations">
+    Animate layout changes automatically
+  </Card>
+  <Card title="AnimatePresence" icon="right-left" href="/components/animate-presence">
+    Animate elements entering and leaving the DOM
+  </Card>
+</CardGroup>
+
+## Examples
+
+Check out these interactive examples:
+
+- [Directional Nav](https://svelte.dev/playground/hello-world?version=5.46.0#H4sIAAAAAAAAE51VbW_bNhD-Kwe2H2zAtCXHqV9qeWizDR2QbgWS7cPCYKUk2uZKkwJ5sp1q_u8D9WJLaVAMg76ID4_Hu-eeOxZE850gC_JBKGXgYKxKoSdSiSLtkwFZSyUcWTwUBJ8yb-cBMmhOvcuyodsLhR6LuRMv4YnRKDQ6siBLl1iZISiuNxEj6BhZMc1Q7jJjEQr4aFAafWP0Wm4GsCtXA0is4Chu-ZPJ8WON3d3_9umv3z_9-O7-JzjB2podMFIdoG7PyFumvefEaIdw_-79HUTwwMgd34sU7iQKx8gAGLkxSonEH6uByQx-NkqZg9SbCrka14iwjpHH2rMSCDxBuRf3PIYIXjvkKHr-qofgsf-2sUmlrfyfbZaMbI2VX41GrhiBf4CRvbAoE79c9brb_U4mqiQBohc46VV3VnZOYBVWdWCYZylHMTxI3PZ6yOMFOLRSb_oQraDw5xjKNfgtiKLoklkfrMDc6jbhbyv7dvbI4xI9PQvix1b2L4VS3t9rc9T6j6IOM_ADPGNu0dnv-7uXo0pjXld6mco9JIo7FzGypZMA1kocQaLYOZoIjcKCFYr7POBAHyZBkB0fYUvfTGB3pDxHUyt02VYmoOXaSQ9ERQG-NXwkLrO1ZmKT60QsIBhAmlvuDRcQDCdwOq0q7pYNGapaM6zCLB6aNUNG6hiqqA90LRE2PKNjRgYXs-eEdRjylPnT1JoD_J07lOunOvOav3I3MapmxSG32PL_eKr-Vg1QvBI82VYtxZ0vfKma_ukSUZOckq1kXkqwTPJcgCS3zliaGVkWJjvSMWRPNAQUR6RuByZHJbWg2mjRqoGP3vjWHHRdt_QZlQot2SidbSx_orMgqDm4YFOPdfw8ntor5LHUqThGRdDBjV6bJHdRUSm6ar_nvHizncmdKPn_j7ZK8L34vu2qfax4JdfwTeqnLjVNhXx_VL-_pH4g85hKncqEo_H6aFqHx86oHAVI7QTSAKzJdSpSqjYQb2isePJldM0IjLqhjOS6c_HSZVyfvZ4LX9Iv9VZYiYysCh_vcuRtW-6Wo7OqLloceS3WV5wNcrWqRibDZZwjGt3YG50omXyJivZkOkfIreRU8VioqPh8s-V6I1rTCA28Lv7_cDp9PnU7vcVqbBDNjo7Bys0W6bjq9y2dwYHOutOq28LtOpQklpUAk_FE4hO9DmBr9sIuzjUKG6QxCYMASuXSvXQyVqKzk3L7ZfGti1brcaUYeTYhltUzPHT7zaV8UkuUXEXFmisnWqrgWu44Cj9IrfHP4-L7T0AAC5gHcGq5KAn9le9ExIiTXwW9amLy316Kw3tzjBgJIIBwDuGb9vZaKhUx4mfKBW7rLuO4bYvYH6A2V_42sRfapGnbnw9HZt818K32MQz9izAbh9PZbTgbXofTGUyH8_l8fhuGEF57ZHo7H46vxmMIr4bTid-5Gg79ej4cT-bzD8Efb0r8Q4035uNy-_q2dcef3RDqrJPcWqHxxg_QtsGlj5ejSzWbt2tUdVX1MI7aL-PKP8Cp3K-YJoNyrJIF2lycHgcEuVQHqdMa-RceNpDoewoAAA)
+- [Animated Tabs](https://svelte.dev/playground/hello-world?version=5.38.6#H4sIAAAAAAAAE91XS2sjRxD-K0V7F2TQSCOv7TVjjZdkTwsbyME3j2FbMyWp457uobtGjwhBCOSULOQSyC2nJYfkx-UnhJ4ZzUOyLd8CQR4xqvq6uqq-rx_eMMVTZAH7SomUEyZwyyeW9dlUSLQsuNswWmcO4AysX8OzbGAXKMnZJtziY_ZYK0JFlgVsbGMjMgLJ1SyMGNmI3UQqIpFm2hBsINUktOpDbJATfuRrndM3la3K7VuDFlWMsIWp0SlErBzk2UXEriPl4sVaWQIu5Qc1M5gINz2EcOd8EW1AxFoFELF__vj8U8T6IPkEpTPc6pSTjhhs-4fYL393sB-RKI_xCfCfP3TA7-eI9insl9-6WG6Mpiewn3_pYL_miiv-BPavX7tYmeMEjRFon0rkx72keZqhse9q-H2nwXdUtKsPsmxFH-KizD7ERQn3EO6RcN0MJj4pODkWo5pRIoFFiTFhcssnEMIrS5yw5-Lc-fenncxkoRwIHxFSzyHHw1KJTn1qnIgFxJJbG0ZMek6vXCg0lTjHijduxReVOaJxOcsgl7XbJXMQoOjyCfJ4XhbNLQjCFHrue1B0-3S7AzZhpWhsEbVmiFjbwctlEW42MOHxw8zoXCXvtdQmgGYCCMOw3b_K-g4idoLohBlUr74je9ueQatYivgh3OzqzRJOOFgKmvd6pxDeQK_LjJv29LQTg_hEqARX4cZv2W_akM2nV5siYafHLVQ_ijy3nzrBNidierS2zoimq22uc5WgkUK58kv3h2TPPOymOBTTNlPDmqqG6KEjugLVgFyWUhoqvijfUi5UnYir-BHZjPe3vFQnGEZsyQV1tPWA62cbMC63SFd8uxyhBAkunXTWAYz8PuiMx4LWAfh7GmipzHlbyNEeEleCKpj3bEgyXFnh8nLwJDfcvQfgD872kO02tcXf5aatwXeddrhxUO5wv_8csQ6DTWdaFD7gumZwj4OKR0ffjdtHqoFqbGktS--gtYfApoyzFAnNAzi_8rPVdWmao5jNKYBLfzGvTClfeTvzm8sGOtEmQeMZnojcOqYaT73kA1jOBWFl1ws0U6mXAcxFkqCqA608O-eJXga7an0YZavimVvZ8xOcgf_a_Q3BH_hvL077DfIsWxXPceR5tiqe48irbFU8x5GjS5fo5f8h04qORNhM8nUAU4k7Rt2rlwiDcbkcYi3ztORvWx5xA3cgbQ75P5km7lPFyXiSCDUL4CJbFY9_XEylZ6KJdOpJnFKN8h-FGCfV5zFBIS2rpUjAHS-IuKf_8_Mqgaq8YCb1hMtdhYPumbozRySFJa9YdQEorXZhW5X7tSnlZiZU2zLVirxllcKFv-ew4nsMYHRet-Zxrup1PfL915WtqqJM_D_Ldo_ki0PXcyy_jOfHqm_V44QFo_bMmS73-wAMSk5i0XThqX0sojg31t1lMi0UoantO_mcHSfpu9ySmK696j-RAGzGY_QmSEust8aIuBQz5bl7hQ0gxs5sLl4Ao4Yiobyq-qYduUXjlQfPHslxeR878aej0ejiQCn1jaPRS9MrPrFa5q2O7BaWd9aq3PHYzsWU3fEP-9WWQnv3uHqDl9O3B7l17yZNgi9s9V4fX97jbgbNvG3Fn13VxWyrHWQ83B3ErM8IV8QCMjlu7_uMuJBLoRIWTLm0uP0XrcxYpvYOAAA)
+- [Drag Direction Locking](https://svelte.dev/playground/hello-world?version=5.38.6#H4sIAAAAAAAAE5VUTW_bMAz9K4S6QwokadKih6lxu2EtsMNu223aQbZoh6ssGRKTJvDy3wfZTto0LbAhgCM98ePpkVQrnK5RSPEVrfXw5IM1MEJDjOZcjEVJFqOQP1vB2ybZJUCM916fm2Ya12g5YbmO-BZeeMfoOAopFrEI1DBY7apMCY5K3CqnmOrGB4YWas_kHeygDL4GJfr9JK6VuFEumVpk0AXTGu8pYNGZZ_AhsmZcKLFRAv6AEtvu362svR2l7_mNcouLPn1K6RaG1kAmUwI3um4sKgGF1TFmSuTVJLe6eBzYtZ8COoMBvpHDUZdj_JrD-e4ty-27lov-ZlND67RVbIKunlcH62--eOxh747ArB3hOWS3MDpVA_scnU_Q1YMzWTt6z7hTZ_ec-ot3kYMmxzFrW2DfSJiNIVC15G6Ve2Zfd0uLZcJg98L_R9AuUgqe3HO_cgV-ZypLhzFKuJ51IRJ6r-uGXCVhfn0U4cHqyFRk7Wx6OcBPS7KY7pJiFqsQfZCgRBV0npOrlDgEONTQb5RI0MVtqryhdVf29iw6ahrkvkRmL0SK9qJ3Tqr26nzorXdqSY6YtM3aUtuIAzHtqNaM6QK-0QXxVp42cpbBgRLcwRwkzKZXh8vxkbZmFXTPbTadH2wib22XJfg0E_JFwBS-p38HH2fwsnJ72Sw5fNatvRjU2nUj04XuRkJW1ufaQtt7nw0ztN8rfiLDSwlXs1mzudmDS-yb6Bg1FBurtxJKi8-otlS5CTHWUUKBjjEczn6vIlO5nQwvy8l543uRJAS0Okk8HO36N0TxNPebE7LXl29wPQJzHwwGCfNmA9FbMnBWXqffG6l1Hr1dMR6O9m2bmvaET9L9H9WbnxCadEOaSBkdl_gfrLrq77qncaitGAvGDQvJYYW7X2PBmuwTOSNk381_AfFSjH8zBgAA)
+- [SVG Path Morphing](https://svelte.dev/playground/hello-world?version=5.38.6#H4sIAAAAAAAAE5VWW4vjNhT-Kwd3H5KtdeIjy5dkJwNloVCYpYVt87IeFseRY1PZDpaSvQz570WWnfUMW7aNIZKOvvPp3HR58tq8kd7Ge385wh-5qeBd15-quj16vlfWSmpv8-HJM19OFmQFnj-p_HI6ob5IZaxsn2v5PXnRtUa2Rnsb704XfX0yoPL2uM08ozPvPmszUzenrjdQqvN-L3so-66BzBuHmfdmhnmCpjN11_pju8vVWfpw1vLPPm912fWND3lbN7mRPrz7hoHrxOsUmb445jYzq9evbQOvYfvsBwDvq_wk4ZCbHODF7HbrlFYjyWoInwaT_y1bt1hlzElvVqtjbarzHouuWdmwNHm7Gr1b7VW3XzW5NrJfHWTT6dU-13XB9OWIlWmUpS66VhvQJu9hC5n3jjhQgjx5oBQpBU6KEcaCJRiED5zDGrlQLEFaM4zpgThYGa0hxTiEcT5CEYPAJHyIMOXA6esYabdaJfPewOBiZtyanDCM7FIiYoQhfxuhAIowjIEDceQpcEgxAg4RCg7C_oWQYARhQZgICCBEQZgSCAvDYP2WQgzWEFoZCUxiCIFiqwG0xiiFEPhIxwfywnIkKQtRQIxpzFKMIiDCSDxMNr7wJG8PM0d4CBFGOx4UAXDkjDAFwQSIiiUYFowwSCFgHImhCBnH1HpL64fBwDTUhDxmhDwEwtB2ogI5Z0hrFGuGfI2JaziHAFBwDGKMkWIMBAbW9ZCAu-iPvZ0oAoZpiHHCCCMgtGtG74kgREqACMQlqWhHNgDfRUaAcQI0SHZEFe34v2A1YTRgcQaO_hv4eWRPKm_lPLQEFF8YVyxl0S6cKNnIyW7G2shbUpvLaLdWLIXowlXKuLVnrRgfLONchVbFooAuVveBbGFcWISRSoG_tEjVx8q0dXt0GyUBfiGqwstaJYx4xYQSLH2u0nZG3rZVeKEAo6hgGK0ZhsKmN2EYRYy7f-QEARNANskChLYdEO5jbsDELqnELqxY_PV2xowRG06ILXy4GeoP9em7WPpu2_mDUf6w4_1vPj3OrC461fUDU-b9VJZlSDzzfBgGQZCm4-BwCAIpx8F6TVSW4yA4xGE5wYLiUJTJOBBlGeyTzHv88en4l6mV_tHB6Aw-SvNbe5CfYQuLjxvQph-cr61sA-252ct-Cdt7J5l5WrdG9qdO5UOaxmMTZ1K3SnluC3uu26vgVwdanPru2EutN_OL4M6tde-7ZEymfHhcwpOr5F6ac98-u1NuVKMWNvlpMbm0HIX-RJCZpv4s-w0sch_2o1c3exc55NpdLD7sZ_0naPLP7-Wxka15kO3RVBsIkOC69B3vdTnE5eo8VtLV0xTWV9pY9sCBVitwVzCrj23XSxhmP_aylL1sC3n4qLoiV-rLrDhHH2E7v1wXtzWWs6yUtVKw_V8xciU7J7EwR_IyYyPFcizBV7IsZWEWiyGWY5TH7Ss_TQG4GfpmDnCPAVsZ2-lhMFtmUp_l7nDuB7wNfupPUplruYHMs-1v7e9nk3m3uYNU-RcLj26irn3bNScljdzAM6vtV5ewmGVuux0DpoakAwNazuGZmexFLc2U4NvcrARoNnMFqbR8wXPD_vwCPHWvz0vtthmcD7dYojbdaTGWo23uVu5tZ99z7Z2-HOFTfTDVNvNEEGQeVNKeYtNwePXdHcFMtWNfg7Y_7A8KgIIl6CJXcmFvv2Q5qmTmzlUmDqXzZKvwCoftkx1eYeV4V8f7waCLbT3fM_Kz8TamP8vro--ZvFaf6vbgbcpcaXn9B6ZPGQkBCwAA)

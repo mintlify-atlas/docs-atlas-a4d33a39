@@ -1,0 +1,314 @@
+---
+title: Animation Options
+description: Types for configuring animations in Motion Svelte
+---
+
+Animation option types define how animations are configured and controlled in Motion Svelte components.
+
+## VariantType
+
+Defines a single animation variant with keyframe values and transition settings.
+
+```typescript
+interface VariantType extends DOMKeyframesDefinition {
+  transition?: Transition;
+  attrX?: DOMKeyframesDefinition["x"];
+  attrY?: DOMKeyframesDefinition["y"];
+  attrScale?: DOMKeyframesDefinition["scale"];
+}
+```
+
+### Properties
+
+<ResponseField name="transition" type="Transition">
+  Transition configuration for this variant. See [Transition types](/api/types/transition) for details.
+</ResponseField>
+
+<ResponseField name="attrX" type="number | string">
+  Override for x-axis attribute positioning (for SVG elements).
+</ResponseField>
+
+<ResponseField name="attrY" type="number | string">
+  Override for y-axis attribute positioning (for SVG elements).
+</ResponseField>
+
+<ResponseField name="attrScale" type="number">
+  Override for scale attribute (for SVG elements).
+</ResponseField>
+
+### Example
+
+```svelte
+<script>
+  const fadeIn: VariantType = {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.5,
+      ease: "easeOut"
+    }
+  };
+</script>
+
+<Motion animate={fadeIn}>
+  Fading in
+</Motion>
+```
+
+## Variants
+
+A collection of named animation states that can be referenced by string labels.
+
+```typescript
+type Variants = {
+  [key: string]: VariantType;
+};
+```
+
+### Example
+
+```svelte
+<script>
+  const variants = {
+    hidden: { 
+      opacity: 0, 
+      y: 20,
+      transition: { duration: 0.3 }
+    },
+    visible: { 
+      opacity: 1, 
+      y: 0,
+      transition: { duration: 0.5 }
+    },
+    exit: { 
+      opacity: 0, 
+      scale: 0.8,
+      transition: { duration: 0.2 }
+    }
+  };
+</script>
+
+<Motion
+  variants={variants}
+  initial="hidden"
+  animate="visible"
+  exit="exit"
+>
+  Content with variants
+</Motion>
+```
+
+## VariantLabels
+
+References to variant definitions, either as a single string or array of strings.
+
+```typescript
+type VariantLabels = string | string[];
+```
+
+### Example
+
+```svelte
+<script>
+  let isActive = $state(false);
+</script>
+
+<!-- Single variant -->
+<Motion animate={isActive ? "active" : "inactive"} />
+
+<!-- Multiple variants -->
+<Motion animate={["visible", "highlighted"]} />
+```
+
+## AnimationControls
+
+Imperative API for controlling animations programmatically.
+
+```typescript
+interface AnimationControls {
+  subscribe: (state: MotionState) => () => void;
+  start: (definition: VariantLabels | VariantType, transition?: Transition) => Promise<any>;
+  set: (definition: VariantLabels | VariantType) => void;
+  stop: () => void;
+  mount: () => () => void;
+}
+```
+
+### Methods
+
+<ResponseField name="start" type="(definition, transition?) => Promise<any>">
+  Starts an animation on all linked components.
+
+  ```svelte
+  <script>
+    import { useAnimationControls } from "motion-sv";
+    
+    const controls = useAnimationControls();
+    
+    function animate() {
+      controls.start({ x: 100, opacity: 1 });
+    }
+  </script>
+  ```
+</ResponseField>
+
+<ResponseField name="set" type="(definition) => void">
+  Instantly sets properties without animation.
+
+  ```svelte
+  <script>
+    controls.set({ opacity: 0, x: -100 });
+  </script>
+  ```
+</ResponseField>
+
+<ResponseField name="stop" type="() => void">
+  Stops all animations on linked components.
+
+  ```svelte
+  <script>
+    controls.stop();
+  </script>
+  ```
+</ResponseField>
+
+### Example
+
+```svelte
+<script>
+  import { Motion, useAnimationControls } from "motion-sv";
+  
+  const controls = useAnimationControls();
+  
+  async function sequence() {
+    await controls.start({ x: 100 });
+    await controls.start({ y: 100 });
+    await controls.start({ x: 0, y: 0 });
+  }
+</script>
+
+<button onclick={sequence}>Play Sequence</button>
+<button onclick={() => controls.stop()}>Stop</button>
+
+<Motion animate={controls}>
+  Controlled element
+</Motion>
+```
+
+## MotionStyle
+
+Enhanced style object supporting CSS properties, transforms, and MotionValues.
+
+```typescript
+type MotionStyle = Partial<{
+  [K in keyof (VariantType & TransformProperties)]: 
+    | string 
+    | number 
+    | undefined 
+    | MotionValue;
+}>;
+```
+
+### Example
+
+```svelte
+<script>
+  import { useMotionValue } from "motion-sv";
+  
+  const x = useMotionValue(0);
+  const opacity = useMotionValue(1);
+</script>
+
+<Motion
+  style={{
+    x,
+    opacity,
+    backgroundColor: "#0066ff",
+    borderRadius: 8
+  }}
+>
+  Dynamic styles
+</Motion>
+```
+
+## Orchestration
+
+Controls timing and sequencing of animations, especially for parent-child relationships.
+
+```typescript
+interface Orchestration {
+  delay?: number;
+  when?: false | "beforeChildren" | "afterChildren" | string;
+  delayChildren?: number;
+  staggerChildren?: number;
+  staggerDirection?: number;
+}
+```
+
+### Properties
+
+<ResponseField name="delay" type="number">
+  Delay before animation starts (in seconds).
+</ResponseField>
+
+<ResponseField name="when" type="false | 'beforeChildren' | 'afterChildren' | string">
+  When to animate relative to children.
+  - `"beforeChildren"`: Animate before children
+  - `"afterChildren"`: Animate after children
+  - `false`: Don't wait
+</ResponseField>
+
+<ResponseField name="delayChildren" type="number">
+  Delay before children animations start (in seconds).
+</ResponseField>
+
+<ResponseField name="staggerChildren" type="number">
+  Time between each child animation (in seconds).
+</ResponseField>
+
+<ResponseField name="staggerDirection" type="number" default="1">
+  Direction of stagger: `1` for forward, `-1` for reverse.
+</ResponseField>
+
+### Example
+
+```svelte
+<script>
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        when: "beforeChildren",
+        staggerChildren: 0.1
+      }
+    }
+  };
+  
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0 }
+  };
+  
+  const items = [1, 2, 3, 4, 5];
+</script>
+
+<Motion
+  variants={containerVariants}
+  initial="hidden"
+  animate="visible"
+>
+  {#each items as item (item)}
+    <Motion variants={itemVariants}>
+      Item {item}
+    </Motion>
+  {/each}
+</Motion>
+```
+
+## Related
+
+- [Transition](/api/types/transition) - Transition configuration types
+- [MotionProps](/api/types/motion-props) - Core component props
+- [useAnimationControls](/api/use-animation-controls) - Hook for imperative animations
+- [Motion Component](/api/motion) - Main component documentation

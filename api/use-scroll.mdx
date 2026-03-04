@@ -1,0 +1,361 @@
+---
+title: useScroll
+description: Track scroll position and progress with MotionValues
+---
+
+`useScroll` tracks the scroll position of the viewport or a specific element, returning MotionValues that update as the user scrolls.
+
+## Import
+
+```javascript
+import { useScroll } from 'motion-sv'
+```
+
+## Function Signature
+
+```typescript
+function useScroll(options?: UseScrollOptions): {
+  scrollX: MotionValue<number>
+  scrollY: MotionValue<number>
+  scrollXProgress: MotionValue<number>
+  scrollYProgress: MotionValue<number>
+}
+```
+
+## Parameters
+
+<ParamField path="options" type="UseScrollOptions">
+  Configuration object for scroll tracking:
+  
+  - `container`: HTMLElement | null - Element to track scroll within (default: window)
+  - `target`: HTMLElement | null - Element whose position to track
+  - `offset`: [string, string] - Defines scroll start/end points (e.g., ["start start", "end end"])
+  - `axis`: "x" | "y" - Axis to track (default: "y")
+</ParamField>
+
+## Returns
+
+Returns an object containing:
+
+<ResponseField name="scrollX" type="MotionValue<number>">
+  Horizontal scroll position in pixels
+</ResponseField>
+
+<ResponseField name="scrollY" type="MotionValue<number>">
+  Vertical scroll position in pixels
+</ResponseField>
+
+<ResponseField name="scrollXProgress" type="MotionValue<number>">
+  Horizontal scroll progress from 0 to 1
+</ResponseField>
+
+<ResponseField name="scrollYProgress" type="MotionValue<number>">
+  Vertical scroll progress from 0 to 1
+</ResponseField>
+
+## Usage
+
+### Window Scroll
+
+Track scroll position of the entire page:
+
+```svelte
+<script>
+import { Motion, useScroll } from 'motion-sv'
+
+const { scrollY, scrollYProgress } = useScroll()
+</script>
+
+<Motion style={{ scaleX: scrollYProgress }} class="progress-bar" />
+<p>Scrolled: {scrollY.get()}px</p>
+```
+
+### Element Scroll
+
+Track scroll within a specific container:
+
+```svelte
+<script>
+import { Motion, useScroll } from 'motion-sv'
+
+let container = $state(null)
+const { scrollY, scrollYProgress } = useScroll({ container })
+</script>
+
+<div bind:this={container} class="scroll-container">
+  <Motion style={{ opacity: scrollYProgress }} />
+  <!-- Long content -->
+</div>
+
+<style>
+.scroll-container {
+  height: 400px;
+  overflow-y: auto;
+}
+</style>
+```
+
+### Target Element Progress
+
+Track when a specific element enters/exits viewport:
+
+```svelte
+<script>
+import { Motion, useScroll, useTransform } from 'motion-sv'
+
+let target = $state(null)
+const { scrollYProgress } = useScroll({ target })
+
+const opacity = useTransform(scrollYProgress, [0, 0.5, 1], [0, 1, 0])
+const scale = useTransform(scrollYProgress, [0, 0.5, 1], [0.5, 1, 0.5])
+</script>
+
+<Motion 
+  bind:this={target}
+  style={{ opacity, scale }}
+/>
+```
+
+### Parallax Scrolling
+
+Create depth effects with scroll:
+
+```svelte
+<script>
+import { Motion, useScroll, useTransform } from 'motion-sv'
+
+const { scrollY } = useScroll()
+
+const y1 = useTransform(scrollY, (value) => value * 0.5)
+const y2 = useTransform(scrollY, (value) => value * 0.3)
+const y3 = useTransform(scrollY, (value) => value * 0.1)
+</script>
+
+<Motion.div style={{ y: y1 }} class="layer-1" />
+<Motion.div style={{ y: y2 }} class="layer-2" />
+<Motion.div style={{ y: y3 }} class="layer-3" />
+```
+
+### Horizontal Scroll
+
+Track horizontal scrolling:
+
+```svelte
+<script>
+import { Motion, useScroll } from 'motion-sv'
+
+const { scrollX, scrollXProgress } = useScroll({ axis: 'x' })
+</script>
+
+<Motion style={{ scaleX: scrollXProgress }} class="progress-bar" />
+```
+
+## Advanced Features
+
+### Scroll Offsets
+
+Define custom start and end points for scroll progress:
+
+```svelte
+<script>
+import { Motion, useScroll, useTransform } from 'motion-sv'
+
+let target = $state(null)
+
+// Progress goes from 0-1 as element moves from bottom to top
+const { scrollYProgress } = useScroll({
+  target,
+  offset: ["end end", "start start"]
+})
+
+const scale = useTransform(scrollYProgress, [0, 1], [0.8, 1.2])
+</script>
+
+<Motion bind:this={target} style={{ scale }} />
+```
+
+Offset format: `["element viewport", "element viewport"]`
+
+- `start`: Top/left edge
+- `center`: Center point
+- `end`: Bottom/right edge
+- Numbers: Pixel offsets (e.g., "100px")
+- Percentages: Relative offsets (e.g., "50%")
+
+### Complex Scroll Animations
+
+Combine multiple scroll-driven effects:
+
+```svelte
+<script>
+import { Motion, useScroll, useTransform } from 'motion-sv'
+
+let section = $state(null)
+const { scrollYProgress } = useScroll({
+  target: section,
+  offset: ["start end", "end start"]
+})
+
+const y = useTransform(scrollYProgress, [0, 1], [100, -100])
+const opacity = useTransform(scrollYProgress, [0, 0.2, 0.8, 1], [0, 1, 1, 0])
+const scale = useTransform(scrollYProgress, [0, 0.5, 1], [0.8, 1, 0.8])
+const rotate = useTransform(scrollYProgress, [0, 1], [0, 360])
+</script>
+
+<section bind:this={section}>
+  <Motion style={{ y, opacity, scale, rotate }} />
+</section>
+```
+
+## Use Cases
+
+### Scroll Progress Bar
+
+Show page read progress:
+
+```svelte
+<script>
+import { Motion, useScroll } from 'motion-sv'
+
+const { scrollYProgress } = useScroll()
+</script>
+
+<Motion.div
+  style={{ scaleX: scrollYProgress }}
+  class="progress-bar"
+/>
+
+<style>
+.progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: blue;
+  transform-origin: 0%;
+}
+</style>
+```
+
+### Sticky Scroll Sections
+
+Animate elements as sections scroll:
+
+```svelte
+<script>
+import { Motion, useScroll, useTransform } from 'motion-sv'
+
+let section1 = $state(null)
+let section2 = $state(null)
+
+const { scrollYProgress: progress1 } = useScroll({
+  target: section1,
+  offset: ["start end", "end start"]
+})
+
+const { scrollYProgress: progress2 } = useScroll({
+  target: section2,
+  offset: ["start end", "end start"]
+})
+
+const opacity1 = useTransform(progress1, [0, 0.5, 1], [0, 1, 0])
+const opacity2 = useTransform(progress2, [0, 0.5, 1], [0, 1, 0])
+</script>
+
+<section bind:this={section1}>
+  <Motion style={{ opacity: opacity1 }} />
+</section>
+
+<section bind:this={section2}>
+  <Motion style={{ opacity: opacity2 }} />
+</section>
+```
+
+### Scroll-Based Typography
+
+Animate text based on scroll:
+
+```svelte
+<script>
+import { Motion, useScroll, useTransform } from 'motion-sv'
+
+let heading = $state(null)
+const { scrollYProgress } = useScroll({
+  target: heading,
+  offset: ["start end", "end start"]
+})
+
+const fontSize = useTransform(scrollYProgress, [0, 0.5, 1], [20, 60, 20])
+const letterSpacing = useTransform(scrollYProgress, [0, 0.5, 1], [0, 10, 0])
+</script>
+
+<Motion.h1
+  bind:this={heading}
+  style={{ fontSize, letterSpacing }}
+>
+  Scroll Animation
+</Motion.h1>
+```
+
+### Background Color Transitions
+
+Change background color on scroll:
+
+```svelte
+<script>
+import { Motion, useScroll, useTransform } from 'motion-sv'
+
+const { scrollYProgress } = useScroll()
+
+const backgroundColor = useTransform(
+  scrollYProgress,
+  [0, 0.33, 0.66, 1],
+  ['#ff0000', '#00ff00', '#0000ff', '#ff00ff']
+)
+</script>
+
+<Motion.div style={{ backgroundColor }} class="page" />
+```
+
+### Scroll-Triggered Reveals
+
+Reveal content as user scrolls:
+
+```svelte
+<script>
+import { Motion, useScroll, useTransform } from 'motion-sv'
+
+let content = $state(null)
+const { scrollYProgress } = useScroll({
+  target: content,
+  offset: ["start 0.9", "start 0.7"]
+})
+
+const y = useTransform(scrollYProgress, [0, 1], [100, 0])
+const opacity = useTransform(scrollYProgress, [0, 1], [0, 1])
+</script>
+
+<Motion
+  bind:this={content}
+  style={{ y, opacity }}
+>
+  Content revealed on scroll
+</Motion>
+```
+
+## Performance
+
+`useScroll` is optimized for performance:
+
+- Uses passive event listeners
+- Automatically cleans up on component unmount
+- Efficient MotionValue updates
+- No Svelte component re-renders
+
+## Related
+
+- [useTransform](/hooks/use-transform) - Transform scroll values
+- [useSpring](/hooks/use-spring) - Add spring physics to scroll
+- [useInView](/hooks/use-in-view) - Detect element visibility
+- [Motion Component](/components/motion) - Apply scroll-driven animations

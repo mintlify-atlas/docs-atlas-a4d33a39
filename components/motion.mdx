@@ -1,0 +1,558 @@
+---
+title: motion
+description: The core component for creating animated elements in Motion Svelte
+---
+
+The `motion` component is the foundation of Motion Svelte. It wraps any HTML or SVG element and adds animation capabilities through declarative props.
+
+## Import
+
+```svelte
+import { motion } from 'motion-sv';
+```
+
+## Basic Usage
+
+```svelte
+<script>
+import { motion } from 'motion-sv';
+</script>
+
+<motion.div
+  initial={{ opacity: 0, y: 20 }}
+  animate={{ opacity: 1, y: 0 }}
+  exit={{ opacity: 0, y: -20 }}
+  transition={{ duration: 0.3 }}
+>
+  Animated content
+</motion.div>
+```
+
+## HTML Elements
+
+Motion provides motion components for all HTML elements:
+
+```svelte
+<motion.div />
+<motion.button />
+<motion.p />
+<motion.img />
+<motion.input />
+```
+
+## SVG Elements
+
+SVG elements are also supported with automatic attribute handling:
+
+```svelte
+<motion.svg viewBox="0 0 100 100">
+  <motion.circle
+    cx={50}
+    cy={50}
+    r={30}
+    initial={{ pathLength: 0 }}
+    animate={{ pathLength: 1 }}
+    transition={{ duration: 2 }}
+  />
+</motion.svg>
+```
+
+## Props
+
+### Animation Props
+
+<ParamField path="initial" type="VariantLabels | VariantType | boolean">
+  The initial animation state before the component mounts. Can be a variant label, animation values, or `false` to disable initial animations.
+  
+  ```svelte
+  <motion.div initial={{ opacity: 0, x: -100 }} />
+  ```
+</ParamField>
+
+<ParamField path="animate" type="VariantLabels | VariantType | AnimationControls">
+  The target animation state. Animates to these values when the component mounts or when this prop changes.
+  
+  ```svelte
+  <motion.div animate={{ opacity: 1, x: 0 }} />
+  ```
+</ParamField>
+
+<ParamField path="exit" type="VariantLabels | VariantType">
+  The animation to play when the component is removed from the DOM. Must be used within `<AnimatePresence>`.
+  
+  ```svelte
+  <motion.div exit={{ opacity: 0, scale: 0.8 }} />
+  ```
+</ParamField>
+
+<ParamField path="transition" type="Transition">
+  Defines how animations transition between states. Supports spring, tween, and inertia transitions.
+  
+  ```svelte
+  <motion.div
+    animate={{ x: 100 }}
+    transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+  />
+  ```
+</ParamField>
+
+<ParamField path="variants" type="Variants">
+  Defines reusable animation states that can be referenced by label.
+  
+  ```svelte
+  <script>
+  const variants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0 }
+  };
+  </script>
+  
+  <motion.div {variants} initial="hidden" animate="visible" />
+  ```
+</ParamField>
+
+<ParamField path="style" type="MotionStyle">
+  Enhanced CSS styles that support MotionValues and transform properties as individual values.
+  
+  ```svelte
+  <motion.div style={{ x: 100, rotate: 45, opacity: 0.5 }} />
+  ```
+</ParamField>
+
+### Gesture Props
+
+<ParamField path="whileHover" type="VariantLabels | VariantType">
+  Animation to play while the element is hovered.
+  
+  ```svelte
+  <motion.button whileHover={{ scale: 1.1 }}>
+    Hover me
+  </motion.button>
+  ```
+</ParamField>
+
+<ParamField path="whilePress" type="VariantLabels | VariantType">
+  Animation to play while the element is pressed/clicked.
+  
+  ```svelte
+  <motion.button whilePress={{ scale: 0.95 }}>
+    Click me
+  </motion.button>
+  ```
+</ParamField>
+
+<ParamField path="whileFocus" type="VariantLabels | VariantType">
+  Animation to play while the element is focused.
+  
+  ```svelte
+  <motion.input whileFocus={{ borderColor: '#3b82f6' }} />
+  ```
+</ParamField>
+
+<ParamField path="whileDrag" type="VariantLabels | VariantType">
+  Animation to play while the element is being dragged.
+  
+  ```svelte
+  <motion.div drag whileDrag={{ scale: 1.1, opacity: 0.8 }} />
+  ```
+</ParamField>
+
+<ParamField path="whileInView" type="VariantLabels | VariantType">
+  Animation to play while the element is in the viewport.
+  
+  ```svelte
+  <motion.div
+    initial={{ opacity: 0 }}
+    whileInView={{ opacity: 1 }}
+  />
+  ```
+</ParamField>
+
+### Drag Props
+
+<ParamField path="drag" type="boolean | 'x' | 'y'">
+  Enables dragging on the element. Set to `true` for both axes, or `'x'` or `'y'` for single axis.
+  
+  ```svelte
+  <motion.div drag />
+  <motion.div drag="x" />
+  ```
+</ParamField>
+
+<ParamField path="dragConstraints" type="false | Partial<BoundingBox>">
+  Constrains dragging to a specific area.
+  
+  ```svelte
+  <motion.div
+    drag
+    dragConstraints={{ left: 0, right: 300, top: 0, bottom: 300 }}
+  />
+  ```
+</ParamField>
+
+<ParamField path="dragElastic" type="number | boolean" default={0.5}>
+  The degree of elasticity when dragging beyond constraints. `0` = no movement, `1` = full movement.
+</ParamField>
+
+<ParamField path="dragMomentum" type="boolean" default={true}>
+  Whether to apply momentum when drag ends.
+</ParamField>
+
+<ParamField path="dragSnapToOrigin" type="boolean">
+  If true, the element will snap back to its origin after dragging.
+</ParamField>
+
+<ParamField path="dragListener" type="boolean" default={true}>
+  If false, drag gestures won't be automatically attached. Useful for custom drag controls.
+</ParamField>
+
+### Layout Animation Props
+
+<ParamField path="layout" type="boolean | 'position' | 'size'">
+  Enables automatic layout animations when the element's size or position changes.
+  
+  ```svelte
+  <motion.div layout>
+    Content that changes size
+  </motion.div>
+  ```
+</ParamField>
+
+<ParamField path="layoutId" type="string">
+  A unique identifier for shared layout animations between components.
+  
+  ```svelte
+  {#if isExpanded}
+    <motion.div layoutId="card" />
+  {:else}
+    <motion.div layoutId="card" />
+  {/if}
+  ```
+</ParamField>
+
+<ParamField path="layoutDependency" type="any">
+  A value that triggers layout recalculation when changed.
+</ParamField>
+
+<ParamField path="layoutRoot" type="boolean">
+  Marks this element as the root for layout projection calculations.
+</ParamField>
+
+<ParamField path="layoutScroll" type="boolean">
+  Allows layout animations to affect scroll position.
+</ParamField>
+
+### Scroll Animation Props
+
+<ParamField path="inView" type="InViewOptions">
+  Controls when the element is considered "in view" for scroll-triggered animations.
+  
+  ```svelte
+  <motion.div
+    inView={{ once: true, amount: 0.5 }}
+    whileInView={{ opacity: 1 }}
+  />
+  ```
+</ParamField>
+
+<ParamField path="inViewOptions" type="InViewOptions">
+  Configures the Intersection Observer options.
+  
+  - `once` - Only trigger once
+  - `margin` - Root margin for the observer
+  - `amount` - Percentage of element that must be visible (0-1 or "some"/"all")
+</ParamField>
+
+### Event Callbacks
+
+<ParamField path="onAnimationStart" type="(definition) => void">
+  Called when any animation starts.
+</ParamField>
+
+<ParamField path="onAnimationComplete" type="(definition) => void">
+  Called when any animation completes.
+</ParamField>
+
+<ParamField path="onUpdate" type="(latest: ResolvedValues) => void">
+  Called on every visual update with the latest animated values.
+</ParamField>
+
+<ParamField path="onDrag" type="(event, info) => void">
+  Called during drag.
+</ParamField>
+
+<ParamField path="onDragStart" type="(event, info) => void">
+  Called when drag starts.
+</ParamField>
+
+<ParamField path="onDragEnd" type="(event, info) => void">
+  Called when drag ends.
+</ParamField>
+
+<ParamField path="onHoverStart" type="(event) => void">
+  Called when hover starts.
+</ParamField>
+
+<ParamField path="onHoverEnd" type="(event) => void">
+  Called when hover ends.
+</ParamField>
+
+<ParamField path="onLayoutMeasure" type="(layout) => void">
+  Called when layout is measured.
+</ParamField>
+
+### Other Props
+
+<ParamField path="as" type="string | Component" default="div">
+  The element or component to render. Can be any HTML tag name.
+  
+  ```svelte
+  <motion.div as="button">
+    Renders as a button
+  </motion.div>
+  ```
+</ParamField>
+
+<ParamField path="custom" type="any">
+  Custom data to pass to variant functions.
+  
+  ```svelte
+  <script>
+  const variants = {
+    visible: (custom) => ({
+      opacity: 1,
+      transition: { delay: custom * 0.1 }
+    })
+  };
+  </script>
+  
+  <motion.div {variants} custom={2} animate="visible" />
+  ```
+</ParamField>
+
+<ParamField path="inherit" type="boolean" default={true}>
+  Whether to inherit variant changes from parent motion components.
+</ParamField>
+
+<ParamField path="transformTemplate" type="(transform, generatedTransform) => string">
+  Custom function to modify the transform string.
+</ParamField>
+
+<ParamField path="ref" type="HTMLElement | SVGElement | null">
+  Bindable reference to the underlying DOM element.
+  
+  ```svelte
+  <script>
+  let element;
+  </script>
+  
+  <motion.div bind:ref={element} />
+  ```
+</ParamField>
+
+## Usage Patterns
+
+### Simple Animations
+
+Animate elements with declarative props:
+
+```svelte
+<motion.div
+  initial={{ opacity: 0, scale: 0.8 }}
+  animate={{ opacity: 1, scale: 1 }}
+  transition={{ duration: 0.5 }}
+>
+  Fades in and scales up
+</motion.div>
+```
+
+### Reactive Animations
+
+Animations automatically respond to prop changes:
+
+```svelte
+<script>
+let isActive = $state(false);
+</script>
+
+<motion.div
+  animate={{
+    backgroundColor: isActive ? '#3b82f6' : '#ef4444',
+    scale: isActive ? 1.2 : 1
+  }}
+/>
+
+<button onclick={() => isActive = !isActive}>
+  Toggle
+</button>
+```
+
+### Using Variants
+
+Define reusable animation states:
+
+```svelte
+<script>
+const cardVariants = {
+  hidden: { opacity: 0, y: 50 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      type: 'spring',
+      stiffness: 300,
+      damping: 24
+    }
+  },
+  hover: { scale: 1.05 }
+};
+</script>
+
+<motion.div
+  variants={cardVariants}
+  initial="hidden"
+  animate="visible"
+  whileHover="hover"
+>
+  Card content
+</motion.div>
+```
+
+### Orchestration with Variants
+
+Stagger children animations:
+
+```svelte
+<script>
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      delayChildren: 0.3,
+      staggerChildren: 0.1
+    }
+  }
+};
+
+const itemVariants = {
+  hidden: { y: 20, opacity: 0 },
+  visible: { y: 0, opacity: 1 }
+};
+
+const items = ['Item 1', 'Item 2', 'Item 3'];
+</script>
+
+<motion.ul variants={containerVariants} initial="hidden" animate="visible">
+  {#each items as item}
+    <motion.li variants={itemVariants}>
+      {item}
+    </motion.li>
+  {/each}
+</motion.ul>
+```
+
+### Drag and Drop
+
+Create draggable elements with constraints:
+
+```svelte
+<script>
+let constraintsRef;
+</script>
+
+<div bind:this={constraintsRef} style="width: 400px; height: 400px; position: relative;">
+  <motion.div
+    drag
+    dragConstraints={constraintsRef}
+    dragElastic={0.1}
+    whileDrag={{ scale: 1.1, cursor: 'grabbing' }}
+  >
+    Drag me!
+  </motion.div>
+</div>
+```
+
+### Layout Animations
+
+Animate layout changes automatically:
+
+```svelte
+<script>
+let isExpanded = $state(false);
+</script>
+
+<motion.div
+  layout
+  initial={{ borderRadius: 10 }}
+  style={{
+    width: isExpanded ? '400px' : '200px',
+    height: isExpanded ? '400px' : '200px'
+  }}
+  onclick={() => isExpanded = !isExpanded}
+>
+  Click to expand
+</motion.div>
+```
+
+### Scroll-triggered Animations
+
+Animate elements as they enter the viewport:
+
+```svelte
+<motion.div
+  initial={{ opacity: 0, y: 100 }}
+  whileInView={{ opacity: 1, y: 0 }}
+  inView={{ once: true, amount: 0.3 }}
+  transition={{ duration: 0.8 }}
+>
+  Appears when scrolled into view
+</motion.div>
+```
+
+### SVG Path Drawing
+
+Animate SVG path length:
+
+```svelte
+<motion.svg width="200" height="200" viewBox="0 0 200 200">
+  <motion.circle
+    cx="100"
+    cy="100"
+    r="80"
+    stroke="#3b82f6"
+    strokeWidth="8"
+    fill="transparent"
+    initial={{ pathLength: 0 }}
+    animate={{ pathLength: 1 }}
+    transition={{ duration: 2, ease: 'easeInOut' }}
+  />
+</motion.svg>
+```
+
+## When to Use
+
+- **Simple animations**: Use `motion` for straightforward enter/exit animations
+- **Interactive elements**: Add hover, press, and drag interactions to buttons and cards
+- **Layout changes**: Automatically animate size and position changes
+- **Scroll animations**: Trigger animations based on scroll position
+- **Complex orchestration**: Use variants to coordinate multiple element animations
+
+## m vs motion
+
+Motion Svelte provides two component factories:
+
+- `motion` - Includes all animation features (recommended for most use cases)
+- `m` - Used with `<LazyMotion>` for code splitting and reduced bundle size
+
+```svelte
+import { motion } from 'motion-sv';  // Full features
+import { m } from 'motion-sv';       // Use with LazyMotion
+```
+
+## Related Components
+
+- [AnimatePresence](/components/animate-presence) - Animate components when they're removed
+- [LayoutGroup](/components/layout-group) - Coordinate layout animations across multiple elements
+- [MotionConfig](/components/motion-config) - Set default animation configuration
+- [LazyMotion](/components/lazy-motion) - Reduce bundle size with code splitting

@@ -1,0 +1,365 @@
+---
+title: AnimatePresence
+description: Animate components when they're removed from the DOM
+---
+
+## Overview
+
+`AnimatePresence` enables exit animations for components being removed from the DOM. It tracks when children are removed and keeps them in the DOM long enough to complete their exit animations.
+
+## Basic Usage
+
+```svelte
+<script>
+  import { Motion, AnimatePresence } from 'motion-sv';
+  let show = $state(true);
+</script>
+
+<AnimatePresence>
+  {#if show}
+    <Motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+    >
+      I can fade out!
+    </Motion.div>
+  {/if}
+</AnimatePresence>
+```
+
+## Props
+
+<ParamField path="mode" type="'sync' | 'wait' | 'popLayout'" default="'sync'">
+  Controls how enter and exit animations are orchestrated:
+  
+  - **`'sync'`** (default): Enter and exit animations happen simultaneously
+  - **`'wait'`**: Wait for the exit animation to complete before animating in the new component
+  - **`'popLayout'`**: Elements pop out of the layout flow during exit, preventing layout shift
+  
+  ```svelte
+  <AnimatePresence mode="wait">
+    {#if show}
+      <Motion.div exit={{ opacity: 0 }} />
+    {/if}
+  </AnimatePresence>
+  ```
+</ParamField>
+
+<ParamField path="initial" type="boolean" default="true">
+  Whether to animate children on initial mount. Set to `false` to disable initial animations.
+  
+  ```svelte
+  <AnimatePresence initial={false}>
+    {#if show}
+      <Motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+      />
+    {/if}
+  </AnimatePresence>
+  ```
+</ParamField>
+
+<ParamField path="custom" type="any">
+  Custom data passed to child variant functions. Useful for coordinating animations with external state.
+  
+  ```svelte
+  <AnimatePresence custom={direction}>
+    {#if show}
+      <Motion.div
+        variants={{
+          enter: (direction) => ({
+            x: direction > 0 ? 100 : -100,
+            opacity: 0
+          }),
+          center: { x: 0, opacity: 1 },
+          exit: (direction) => ({
+            x: direction < 0 ? 100 : -100,
+            opacity: 0
+          })
+        }}
+        custom={direction}
+        initial="enter"
+        animate="center"
+        exit="exit"
+      />
+    {/if}
+  </AnimatePresence>
+  ```
+</ParamField>
+
+<ParamField path="anchorX" type="'left' | 'right'" default="'left'">
+  In `popLayout` mode, determines which side of the element remains anchored during the exit animation.
+  
+  - **`'left'`**: Element's left edge stays fixed
+  - **`'right'`**: Element's right edge stays fixed
+  
+  Useful for preventing layout shift in lists or grids.
+</ParamField>
+
+<ParamField path="onExitComplete" type="() => void">
+  Callback fired when all exiting elements have completed their exit animations.
+  
+  ```svelte
+  <AnimatePresence
+    onExitComplete={() => {
+      console.log('All exit animations complete');
+    }}
+  >
+    <!-- children -->
+  </AnimatePresence>
+  ```
+</ParamField>
+
+<ParamField path="as" type="string">
+  Optional HTML element to wrap children. By default, `AnimatePresence` doesn't render a wrapper element.
+  
+  ```svelte
+  <AnimatePresence as="ul">
+    <!-- children will be wrapped in <ul> -->
+  </AnimatePresence>
+  ```
+</ParamField>
+
+## Modes Explained
+
+### Sync Mode (Default)
+
+Enter and exit animations happen at the same time:
+
+```svelte
+<AnimatePresence mode="sync">
+  {#if show}
+    <Motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+    />
+  {/if}
+</AnimatePresence>
+```
+
+### Wait Mode
+
+The entering component waits until the exiting component's animation completes. Perfect for page transitions:
+
+```svelte
+<script>
+  let currentPage = $state('home');
+</script>
+
+<AnimatePresence mode="wait">
+  {#if currentPage === 'home'}
+    <Motion.div
+      key="home"
+      initial={{ opacity: 0, x: -100 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: 100 }}
+    >
+      Home Page
+    </Motion.div>
+  {:else}
+    <Motion.div
+      key="about"
+      initial={{ opacity: 0, x: -100 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: 100 }}
+    >
+      About Page
+    </Motion.div>
+  {/if}
+</AnimatePresence>
+```
+
+### PopLayout Mode
+
+Elements are removed from the layout flow during exit, preventing content shift. Ideal for lists:
+
+```svelte
+<script>
+  let items = $state([1, 2, 3, 4, 5]);
+</script>
+
+<AnimatePresence mode="popLayout">
+  {#each items as item (item)}
+    <Motion.div
+      initial={{ opacity: 0, scale: 0.8 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.8 }}
+    >
+      Item {item}
+    </Motion.div>
+  {/each}
+</AnimatePresence>
+```
+
+## Examples
+
+### Simple Fade Out
+
+```svelte
+<script>
+  import { Motion, AnimatePresence } from 'motion-sv';
+  let visible = $state(true);
+</script>
+
+<button onclick={() => visible = !visible}>
+  Toggle
+</button>
+
+<AnimatePresence>
+  {#if visible}
+    <Motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.3 }}
+    >
+      Fading content
+    </Motion.div>
+  {/if}
+</AnimatePresence>
+```
+
+### Modal with Backdrop
+
+```svelte
+<script>
+  let isOpen = $state(false);
+</script>
+
+<button onclick={() => isOpen = true}>Open Modal</button>
+
+<AnimatePresence>
+  {#if isOpen}
+    <!-- Backdrop -->
+    <Motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      onclick={() => isOpen = false}
+      style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)' }}
+    />
+    
+    <!-- Modal -->
+    <Motion.div
+      initial={{ opacity: 0, scale: 0.9, y: 20 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.9, y: 20 }}
+      style={{ position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)' }}
+    >
+      <h2>Modal Content</h2>
+      <button onclick={() => isOpen = false}>Close</button>
+    </Motion.div>
+  {/if}
+</AnimatePresence>
+```
+
+### List with Exit Animations
+
+```svelte
+<script>
+  let items = $state([
+    { id: 1, text: 'Item 1' },
+    { id: 2, text: 'Item 2' },
+    { id: 3, text: 'Item 3' }
+  ]);
+  
+  function removeItem(id) {
+    items = items.filter(item => item.id !== id);
+  }
+</script>
+
+<AnimatePresence mode="popLayout">
+  {#each items as item (item.id)}
+    <Motion.div
+      layout
+      initial={{ opacity: 0, x: -100 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: 100 }}
+      transition={{ duration: 0.3 }}
+    >
+      {item.text}
+      <button onclick={() => removeItem(item.id)}>Remove</button>
+    </Motion.div>
+  {/each}
+</AnimatePresence>
+```
+
+### Page Transitions
+
+```svelte
+<script>
+  let route = $state('/home');
+  
+  const pages = {
+    '/home': 'Home Page',
+    '/about': 'About Page',
+    '/contact': 'Contact Page'
+  };
+</script>
+
+<nav>
+  <button onclick={() => route = '/home'}>Home</button>
+  <button onclick={() => route = '/about'}>About</button>
+  <button onclick={() => route = '/contact'}>Contact</button>
+</nav>
+
+<AnimatePresence mode="wait">
+  <Motion.div
+    key={route}
+    initial={{ opacity: 0, y: 20 }}
+    animate={{ opacity: 1, y: 0 }}
+    exit={{ opacity: 0, y: -20 }}
+    transition={{ duration: 0.3 }}
+  >
+    <h1>{pages[route]}</h1>
+  </Motion.div>
+</AnimatePresence>
+```
+
+## Important Notes
+
+1. **Exit prop required**: Children must have an `exit` prop to animate out:
+   ```svelte
+   <Motion.div exit={{ opacity: 0 }} />
+   ```
+
+2. **Keys in lists**: When using `AnimatePresence` with lists, ensure each item has a unique key:
+   ```svelte
+   {#each items as item (item.id)}
+     <Motion.div exit={{ opacity: 0 }}>{item.text}</Motion.div>
+   {/each}
+   ```
+
+3. **Single child in wait mode**: `mode="wait"` works best with a single child at a time.
+
+4. **Layout animations**: Combine with `layout` prop for smooth list reordering:
+   ```svelte
+   <Motion.div layout exit={{ opacity: 0 }} />
+   ```
+
+## Type Definitions
+
+```typescript
+interface AnimatePresenceProps {
+  /** Animation orchestration mode */
+  mode?: 'wait' | 'popLayout' | 'sync';
+  
+  /** Whether to animate on initial mount */
+  initial?: boolean;
+  
+  /** Custom data for variant functions */
+  custom?: any;
+  
+  /** Anchor point for popLayout mode */
+  anchorX?: 'left' | 'right';
+  
+  /** Callback when all exits complete */
+  onExitComplete?: () => void;
+  
+  /** Optional wrapper element */
+  as?: string;
+}
+```

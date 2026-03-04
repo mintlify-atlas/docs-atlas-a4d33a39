@@ -1,0 +1,481 @@
+---
+title: "List Animations"
+description: "Animate lists, grids, and reorderable items with layout animations"
+---
+
+List animations bring life to dynamic content. Motion Svelte provides powerful tools for animating list items as they're added, removed, or reordered.
+
+## Basic list animation
+
+Animate items as they enter and exit:
+
+```svelte
+<script lang="ts">
+  import { motion, AnimatePresence } from "motion-sv";
+
+  let items = $state([1, 2, 3]);
+  let nextId = $state(4);
+
+  function addItem() {
+    items = [nextId, ...items];
+    nextId++;
+  }
+
+  function removeItem(id: number) {
+    items = items.filter(item => item !== id);
+  }
+</script>
+
+<div>
+  <button onclick={addItem}>Add Item</button>
+
+  <AnimatePresence>
+    {#each items as item (item)}
+      <motion.div
+        initial={{ opacity: 0, y: -20 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, x: -100 }}
+        transition={{ duration: 0.3 }}
+      >
+        Item {item}
+        <button onclick={() => removeItem(item)}>Remove</button>
+      </motion.div>
+    {/each}
+  </AnimatePresence>
+</div>
+```
+
+<Note>
+  The `AnimatePresence` component is required to animate items when they're removed from the list.
+</Note>
+
+## Layout animations
+
+Smooth transitions when list items change position:
+
+```svelte
+<script lang="ts">
+  import { motion, createLayoutMotion } from "motion-sv";
+
+  let items = $state([
+    { id: 1, text: "Buy milk" },
+    { id: 2, text: "Read docs" },
+    { id: 3, text: "Ship it" },
+  ]);
+
+  const layout = createLayoutMotion(motion);
+  const shuffle = layout.update.with(() => {
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [items[i], items[j]] = [items[j], items[i]];
+    }
+  });
+</script>
+
+<button onclick={shuffle}>Shuffle</button>
+
+<ul>
+  {#each items as item (item.id)}
+    <layout.li
+      initial={{ opacity: 0, y: -8, scale: 0.98 }}
+      animate={{
+        opacity: 1,
+        y: 0,
+        scale: 1,
+        transition: { type: "spring", stiffness: 500, damping: 30 },
+      }}
+    >
+      {item.text}
+    </layout.li>
+  {/each}
+</ul>
+```
+
+<Tip>
+  Use `createLayoutMotion()` to enable automatic FLIP animations when list items reorder.
+</Tip>
+
+## Stagger animations
+
+Create cascading animations for list items:
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+
+  const items = ["First", "Second", "Third", "Fourth"];
+
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.1,
+      },
+    },
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, x: -20 },
+    visible: {
+      opacity: 1,
+      x: 0,
+      transition: { type: "spring", stiffness: 300, damping: 24 },
+    },
+  };
+</script>
+
+<motion.ul
+  variants={containerVariants}
+  initial="hidden"
+  animate="visible"
+>
+  {#each items as item}
+    <motion.li variants={itemVariants}>
+      {item}
+    </motion.li>
+  {/each}
+</motion.ul>
+```
+
+## Complete todo list example
+
+A full-featured animated todo list:
+
+```svelte
+<script lang="ts">
+  import { motion, createLayoutMotion } from "motion-sv";
+  import { css } from "runed";
+
+  const styles = {
+    app: {
+      fontFamily: "ui-sans-serif, system-ui",
+      padding: 24,
+      maxWidth: 560,
+      margin: "40px auto",
+      background: "#f9fafb",
+      borderRadius: 12,
+      boxShadow: "0 1px 3px rgba(0,0,0,0.08)",
+    },
+    heading: { fontSize: 20, margin: 0 },
+    row: { display: "flex", gap: 8, marginBottom: 12 },
+    input: {
+      flex: 1,
+      padding: 10,
+      border: "1px solid #e5e7eb",
+      borderRadius: 8,
+      outline: "none",
+      background: "white",
+    },
+    button: {
+      padding: "10px 12px",
+      border: "1px solid #e5e7eb",
+      borderRadius: 8,
+      background: "white",
+      cursor: "pointer",
+    },
+    list: { listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8 },
+    item: {
+      background: "white",
+      border: "1px solid #e5e7eb",
+      borderRadius: 8,
+      padding: 12,
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+  };
+
+  let items = $state([
+    { id: 1, text: "Buy milk" },
+    { id: 2, text: "Read docs" },
+    { id: 3, text: "Ship it" },
+  ]);
+  let nextId = $state(4);
+  let draft = $state("");
+  let filter = $state("");
+
+  const filtered = $derived(
+    items.filter((x) => x.text.toLowerCase().includes(filter.toLowerCase()))
+  );
+
+  const layout = createLayoutMotion(motion);
+
+  const add = layout.update.with(() => {
+    const t = draft.trim();
+    if (!t) return;
+    items.unshift({ id: nextId, text: t });
+    nextId += 1;
+    draft = "";
+  });
+
+  const removeById = layout.update.with((id: number) => {
+    const i = items.findIndex((x) => x.id === id);
+    if (i > -1) items.splice(i, 1);
+  });
+
+  const shuffle = layout.update.with(() => {
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [items[i], items[j]] = [items[j], items[i]];
+    }
+  });
+
+  const clear = layout.update.with(() => (items.length = 0));
+</script>
+
+<div style={css(styles.app)}>
+  <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+    <h1 style={css(styles.heading)}>Animated Todo List</h1>
+    <span style="font-size: 12px; color: #6b7280;">{items.length} items</span>
+  </div>
+
+  <div style={css(styles.row)}>
+    <input
+      style={css(styles.input)}
+      bind:value={draft}
+      placeholder="Add item"
+      onkeydown={(e) => {
+        if (e.key === "Enter") add();
+      }}
+    />
+    <button style={css(styles.button)} onclick={add}>Add</button>
+  </div>
+
+  <div style={css(styles.row)}>
+    <input
+      style={css(styles.input)}
+      bind:value={filter}
+      placeholder="Filter"
+    />
+    <button style={css(styles.button)} onclick={shuffle}>Shuffle</button>
+    <button style={css(styles.button)} onclick={clear}>Clear</button>
+  </div>
+
+  <ul style={css(styles.list)}>
+    {#each filtered as item (item.id)}
+      <layout.li
+        style={styles.item}
+        initial={{ opacity: 0, y: -8, scale: 0.98 }}
+        animate={{
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          transition: { type: "spring", stiffness: 500, damping: 30 },
+        }}
+      >
+        <div>
+          <p style="margin: 0; font-size: 14px;">{item.text}</p>
+          <span style="font-size: 12px; color: #6b7280;">id: {item.id}</span>
+        </div>
+        <button
+          style="border: none; background: transparent; color: #ef4444; cursor: pointer;"
+          onclick={() => removeById(item.id)}
+        >
+          Remove
+        </button>
+      </layout.li>
+    {/each}
+  </ul>
+
+  {#if filtered.length === 0}
+    <motion.div
+      style={{
+        padding: 16,
+        textAlign: "center",
+        border: "1px dashed #e5e7eb",
+        borderRadius: 8,
+        color: "#6b7280",
+        background: "#fff",
+      }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+    >
+      Empty. Add an item or clear the filter.
+    </motion.div>
+  {/if}
+</div>
+```
+
+## Grid layout animations
+
+Animate items in a grid:
+
+```svelte
+<script lang="ts">
+  import { motion, createLayoutMotion } from "motion-sv";
+
+  let items = $state([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+
+  const layout = createLayoutMotion(motion);
+  const shuffle = layout.update.with(() => {
+    items = items.sort(() => Math.random() - 0.5);
+  });
+</script>
+
+<button onclick={shuffle}>Shuffle Grid</button>
+
+<div class="grid">
+  {#each items as item (item)}
+    <layout.div class="grid-item">
+      {item}
+    </layout.div>
+  {/each}
+</div>
+
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    max-width: 400px;
+  }
+
+  .grid-item {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    font-size: 24px;
+    font-weight: bold;
+    border-radius: 12px;
+  }
+</style>
+```
+
+## List with exit animations
+
+Animate items when they're removed:
+
+```svelte
+<script lang="ts">
+  import { motion, AnimatePresence } from "motion-sv";
+
+  let items = $state([1, 2, 3, 4, 5]);
+
+  function remove(id: number) {
+    items = items.filter(item => item !== id);
+  }
+</script>
+
+<AnimatePresence>
+  {#each items as item (item)}
+    <motion.div
+      initial={{ opacity: 0, height: 0 }}
+      animate={{ opacity: 1, height: "auto" }}
+      exit={{ opacity: 0, x: -100, height: 0 }}
+      transition={{ duration: 0.3 }}
+      class="list-item"
+    >
+      <span>Item {item}</span>
+      <button onclick={() => remove(item)}>×</button>
+    </motion.div>
+  {/each}
+</AnimatePresence>
+
+<style>
+  .list-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    background: white;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    overflow: hidden;
+  }
+
+  button {
+    background: #ff0088;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    padding: 4px 8px;
+    cursor: pointer;
+    font-size: 18px;
+  }
+</style>
+```
+
+## Drag to reorder
+
+Create a reorderable list with drag:
+
+```svelte
+<script lang="ts">
+  import { motion, Reorder } from "motion-sv";
+
+  let items = $state(["Item 1", "Item 2", "Item 3", "Item 4"]);
+</script>
+
+<Reorder.Group values={items} onReorder={(newOrder) => items = newOrder}>
+  {#each items as item (item)}
+    <Reorder.Item value={item}>
+      <motion.div
+        whileDrag={{ scale: 1.05, boxShadow: "0 5px 15px rgba(0,0,0,0.2)" }}
+        class="reorder-item"
+      >
+        {item}
+      </motion.div>
+    </Reorder.Item>
+  {/each}
+</Reorder.Group>
+
+<style>
+  .reorder-item {
+    padding: 16px;
+    background: white;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    cursor: grab;
+    user-select: none;
+  }
+
+  .reorder-item:active {
+    cursor: grabbing;
+  }
+</style>
+```
+
+<Note>
+  The `Reorder` components provide built-in drag-to-reorder functionality with smooth animations.
+</Note>
+
+## Best practices
+
+<AccordionGroup>
+  <Accordion title="Always use keys">
+    Provide unique keys in `{#each}` loops so Svelte and Motion can track items correctly.
+  </Accordion>
+
+  <Accordion title="Keep animations short">
+    List animations should be snappy (200-400ms) to feel responsive.
+  </Accordion>
+
+  <Accordion title="Use layout animations wisely">
+    `createLayoutMotion()` is powerful but can be expensive for large lists. Test performance.
+  </Accordion>
+
+  <Accordion title="Combine with AnimatePresence">
+    Use `AnimatePresence` to animate items when they're removed from the DOM.
+  </Accordion>
+</AccordionGroup>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Layout animations" icon="grid" href="/concepts/layout-animations">
+    Deep dive into FLIP animations
+  </Card>
+  <Card title="AnimatePresence" icon="eye-slash" href="/components/animate-presence">
+    Control exit animations
+  </Card>
+  <Card title="Drag and drop" icon="hand" href="/examples/drag-and-drop">
+    Add drag interactions
+  </Card>
+  <Card title="Variants" icon="list" href="/concepts/variants">
+    Manage complex animation states
+  </Card>
+</CardGroup>

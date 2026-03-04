@@ -1,0 +1,98 @@
+---
+title: Installation
+description: Install Motion Svelte in your Svelte 5 project
+---
+
+## Prerequisites
+
+Before installing Motion Svelte, make sure you have:
+
+- **Svelte 5.0.0 or higher** installed in your project
+- Node.js 16 or higher
+- A package manager (npm, pnpm, or yarn)
+
+## Install the Package
+
+Choose your preferred package manager:
+
+<CodeGroup>
+
+```bash npm
+npm install motion-sv
+```
+
+```bash pnpm
+pnpm add motion-sv
+```
+
+```bash yarn
+yarn add motion-sv
+```
+
+</CodeGroup>
+
+## Verify Installation
+
+Once installed, verify that Motion Svelte is working by importing it in a Svelte component:
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+</script>
+
+<motion.div>Motion Svelte is installed!</motion.div>
+```
+
+## What's Included
+
+Motion Svelte comes with everything you need for animations:
+
+<CardGroup cols={2}>
+  <Card title="Core Components" icon="cube">
+    `motion` components for all HTML and SVG elements
+  </Card>
+  <Card title="Animation Utilities" icon="gears">
+    `AnimatePresence`, `LayoutGroup`, and more
+  </Card>
+  <Card title="Hooks" icon="flask">
+    `useAnimate`, `useMotionValue`, `useTransform`, and others
+  </Card>
+  <Card title="Gesture Controls" icon="hand-pointer">
+    `useDragControls` for programmatic drag control
+  </Card>
+</CardGroup>
+
+## TypeScript Support
+
+Motion Svelte is written in TypeScript and includes full type definitions out of the box. No additional setup is required for TypeScript projects.
+
+```svelte
+<script lang="ts">
+  import { motion, type MotionProps } from "motion-sv";
+  
+  const animationProps: MotionProps = {
+    initial: { opacity: 0 },
+    animate: { opacity: 1 }
+  };
+</script>
+
+<motion.div {...animationProps}>Typed animations</motion.div>
+```
+
+## Bundle Size
+
+Motion Svelte is designed to be tree-shakeable. Only import what you need:
+
+<Tip>
+  For the smallest bundle size, use the `m` component and `LazyMotion` to load features on demand:
+  
+  ```svelte
+  import { LazyMotion, m, domAnimation } from "motion-sv";
+  ```
+</Tip>
+
+## Next Steps
+
+<Card title="Quick Start Guide" icon="rocket" href="/quickstart">
+  Now that you have Motion Svelte installed, let's create your first animation!
+</Card>

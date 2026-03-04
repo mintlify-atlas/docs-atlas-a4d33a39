@@ -1,0 +1,442 @@
+---
+title: "Scroll Animations"
+description: "Create stunning scroll-triggered animations and scroll-linked effects"
+---
+
+Scroll animations enhance your site by revealing content as users scroll. Motion Svelte makes this easy with built-in scroll detection.
+
+## Basic scroll reveal
+
+Animate elements as they enter the viewport:
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+</script>
+
+<motion.div
+  initial={{ opacity: 0, y: 50 }}
+  whileInView={{ opacity: 1, y: 0 }}
+  transition={{ duration: 0.6 }}
+>
+  I fade in when scrolled into view!
+</motion.div>
+```
+
+<Tip>
+  The `whileInView` prop automatically triggers animations when the element enters the viewport.
+</Tip>
+
+## Viewport amount
+
+Control when the animation triggers based on how much of the element is visible:
+
+```svelte
+<motion.div
+  initial={{ opacity: 0, scale: 0.8 }}
+  whileInView={{ opacity: 1, scale: 1 }}
+  inViewOptions={{ amount: 0.5 }}
+  transition={{ duration: 0.6 }}
+>
+  Triggers when 50% visible
+</motion.div>
+```
+
+The `amount` option accepts:
+- `0` to `1` - Percentage of element that must be visible
+- `"some"` - Any part of the element is visible
+- `"all"` - Entire element must be visible
+
+## Scroll reveal cards
+
+Create a beautiful scroll-triggered card animation:
+
+```svelte
+<script lang="ts" module>
+  const cardVariants = {
+    offscreen: {
+      y: 300,
+    },
+    onscreen: {
+      y: 50,
+      rotate: -10,
+      transition: {
+        type: "spring",
+        bounce: 0.4,
+        duration: 0.8,
+      },
+    },
+  };
+
+  const hue = (h: number) => `hsl(${h}, 100%, 50%)`;
+
+  const food: [string, number, number][] = [
+    ["🍅", 340, 10],
+    ["🍊", 20, 40],
+    ["🍋", 60, 90],
+    ["🍐", 80, 120],
+    ["🍏", 100, 140],
+    ["🫐", 205, 245],
+    ["🍆", 260, 290],
+    ["🍇", 290, 320],
+  ];
+</script>
+
+<script lang="ts">
+  import { motion } from "motion-sv";
+  import { css } from "runed";
+
+  const container = {
+    margin: "100px auto",
+    maxWidth: "500px",
+    paddingBottom: "100px",
+    width: "100%",
+  };
+
+  const cardContainer = {
+    overflow: "hidden",
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    position: "relative",
+    paddingTop: "20px",
+    marginBottom: "-120px",
+  };
+
+  const splash = {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    clipPath: `path("M 0 303.5 C 0 292.454 8.995 285.101 20 283.5 L 460 219.5 C 470.085 218.033 480 228.454 480 239.5 L 500 430 C 500 441.046 491.046 450 480 450 L 20 450 C 8.954 450 0 441.046 0 430 Z")`,
+  };
+
+  const card = {
+    fontSize: "164px",
+    width: "300px",
+    height: "430px",
+    display: "flex",
+    justifyContent: "center",
+    alignItems: "center",
+    borderRadius: "20px",
+    background: "#f5f5f5",
+    boxShadow:
+      "0 0 1px hsl(0deg 0% 0% / 0.075), 0 0 2px hsl(0deg 0% 0% / 0.075), 0 0 4px hsl(0deg 0% 0% / 0.075), 0 0 8px hsl(0deg 0% 0% / 0.075), 0 0 16px hsl(0deg 0% 0% / 0.075)",
+    transformOrigin: "10% 60%",
+  };
+</script>
+
+<div style={css(container)}>
+  {#each food as [emoji, hueA, hueB]}
+    {@const background = `linear-gradient(306deg, ${hue(hueA)}, ${hue(hueB)})`}
+
+    <motion.div
+      style={cardContainer}
+      initial="offscreen"
+      whileInView="onscreen"
+      inViewOptions={{ amount: 0.8 }}
+    >
+      <div style={css({ ...splash, background })}></div>
+      <motion.div style={card} variants={cardVariants}>
+        {emoji}
+      </motion.div>
+    </motion.div>
+  {/each}
+</div>
+```
+
+<Note>
+  This example uses variants to manage animation states cleanly. See the [variants guide](/concepts/animations) for more.
+</Note>
+
+## Animate once
+
+By default, scroll animations trigger every time an element enters the viewport. To animate only once:
+
+```svelte
+<motion.div
+  initial={{ opacity: 0, x: -100 }}
+  whileInView={{ opacity: 1, x: 0 }}
+  inViewOptions={{ once: true }}
+>
+  I only animate the first time you see me
+</motion.div>
+```
+
+## Stagger children
+
+Create beautiful staggered animations for lists:
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+
+  const items = ["Item 1", "Item 2", "Item 3", "Item 4"];
+
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        staggerChildren: 0.1,
+      },
+    },
+  };
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: { opacity: 1, y: 0 },
+  };
+</script>
+
+<motion.ul
+  variants={containerVariants}
+  initial="hidden"
+  whileInView="visible"
+  inViewOptions={{ amount: 0.3 }}
+>
+  {#each items as item}
+    <motion.li variants={itemVariants}>
+      {item}
+    </motion.li>
+  {/each}
+</motion.ul>
+```
+
+## Parallax effect
+
+Create depth with parallax scrolling:
+
+```svelte
+<script lang="ts">
+  import { motion, useScroll, useTransform } from "motion-sv";
+
+  const { scrollYProgress } = useScroll();
+  const y = useTransform(scrollYProgress, [0, 1], [0, -200]);
+</script>
+
+<div class="parallax-container">
+  <motion.div style={{ y }} class="background-layer">
+    Background moves slower
+  </motion.div>
+  <div class="foreground-layer">
+    Foreground scrolls normally
+  </div>
+</div>
+```
+
+## Scroll-linked animations
+
+Link animations directly to scroll position:
+
+```svelte
+<script lang="ts">
+  import { motion, useScroll, useTransform } from "motion-sv";
+
+  const { scrollYProgress } = useScroll();
+  const scale = useTransform(scrollYProgress, [0, 1], [1, 1.5]);
+  const opacity = useTransform(scrollYProgress, [0, 0.5, 1], [1, 0.5, 0]);
+</script>
+
+<motion.div
+  style={{
+    scale,
+    opacity,
+    position: "sticky",
+    top: 0
+  }}
+>
+  I transform as you scroll
+</motion.div>
+```
+
+## Scroll progress indicator
+
+Create a reading progress bar:
+
+```svelte
+<script lang="ts">
+  import { motion, useScroll } from "motion-sv";
+
+  const { scrollYProgress } = useScroll();
+</script>
+
+<motion.div
+  style={{
+    scaleX: scrollYProgress,
+    position: "fixed",
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 4,
+    background: "#667eea",
+    transformOrigin: "0%",
+    zIndex: 1000
+  }}
+/>
+```
+
+## Section reveal
+
+Reveal sections with different animations:
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+
+  const sections = [
+    { title: "Feature 1", description: "Amazing feature", delay: 0 },
+    { title: "Feature 2", description: "Another great feature", delay: 0.1 },
+    { title: "Feature 3", description: "The best feature", delay: 0.2 },
+  ];
+</script>
+
+{#each sections as section}
+  <motion.section
+    initial={{ opacity: 0, y: 50 }}
+    whileInView={{ opacity: 1, y: 0 }}
+    transition={{
+      duration: 0.6,
+      delay: section.delay,
+      ease: "easeOut"
+    }}
+    inViewOptions={{ amount: 0.3, once: true }}
+  >
+    <h2>{section.title}</h2>
+    <p>{section.description}</p>
+  </motion.section>
+{/each}
+
+<style>
+  section {
+    padding: 60px 20px;
+    min-height: 400px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+  }
+</style>
+```
+
+## Complete scroll example
+
+A full page with multiple scroll effects:
+
+```svelte
+<script lang="ts">
+  import { motion, useScroll, useTransform } from "motion-sv";
+
+  const { scrollYProgress } = useScroll();
+  const headerOpacity = useTransform(scrollYProgress, [0, 0.2], [1, 0]);
+  const headerScale = useTransform(scrollYProgress, [0, 0.2], [1, 0.8]);
+</script>
+
+<div class="page">
+  <!-- Hero section -->
+  <motion.header
+    style={{
+      opacity: headerOpacity,
+      scale: headerScale
+    }}
+    class="hero"
+  >
+    <h1>Scroll Down</h1>
+    <p>Watch the magic happen</p>
+  </motion.header>
+
+  <!-- Content sections -->
+  <motion.section
+    initial={{ opacity: 0, x: -100 }}
+    whileInView={{ opacity: 1, x: 0 }}
+    inViewOptions={{ amount: 0.5, once: true }}
+    transition={{ duration: 0.6 }}
+  >
+    <h2>Section 1</h2>
+    <p>Slides in from the left</p>
+  </motion.section>
+
+  <motion.section
+    initial={{ opacity: 0, x: 100 }}
+    whileInView={{ opacity: 1, x: 0 }}
+    inViewOptions={{ amount: 0.5, once: true }}
+    transition={{ duration: 0.6 }}
+  >
+    <h2>Section 2</h2>
+    <p>Slides in from the right</p>
+  </motion.section>
+
+  <motion.section
+    initial={{ opacity: 0, scale: 0.8 }}
+    whileInView={{ opacity: 1, scale: 1 }}
+    inViewOptions={{ amount: 0.5, once: true }}
+    transition={{ duration: 0.6 }}
+  >
+    <h2>Section 3</h2>
+    <p>Scales up and fades in</p>
+  </motion.section>
+</div>
+
+<style>
+  .page {
+    min-height: 300vh;
+  }
+
+  .hero {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+  }
+
+  section {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 20px;
+  }
+</style>
+```
+
+## Best practices
+
+<AccordionGroup>
+  <Accordion title="Use 'once' for performance">
+    Set `inViewOptions={{ once: true }}` for animations that should only play once. This improves performance on long pages.
+  </Accordion>
+
+  <Accordion title="Adjust viewport amount">
+    Use `amount: 0.3` or `amount: 0.5` so animations trigger before elements are fully visible for smoother experiences.
+  </Accordion>
+
+  <Accordion title="Keep animations subtle">
+    Scroll animations work best when subtle. Avoid overly dramatic movements that can be distracting.
+  </Accordion>
+
+  <Accordion title="Test on mobile">
+    Scroll animations can feel different on touch devices. Test and adjust timing and distances accordingly.
+  </Accordion>
+</AccordionGroup>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="useScroll hook" icon="code" href="/hooks/use-scroll">
+    Advanced scroll-linked animations
+  </Card>
+  <Card title="useTransform hook" icon="wand-magic-sparkles" href="/hooks/use-transform">
+    Transform scroll values
+  </Card>
+  <Card title="Variants" icon="list" href="/concepts/variants">
+    Manage complex animation states
+  </Card>
+  <Card title="List animations" icon="bars" href="/examples/list-animations">
+    Animate lists and grids
+  </Card>
+</CardGroup>

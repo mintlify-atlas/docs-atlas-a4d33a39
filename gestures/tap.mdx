@@ -1,0 +1,412 @@
+---
+title: "Tap"
+description: "Detect tap and press gestures with animations and events"
+icon: "hand-pointer"
+---
+
+## Overview
+
+The tap gesture (also called press) detects pointer down and up events, similar to clicks but with more control and animation capabilities. Use it for buttons, interactive elements, and touch-friendly interfaces.
+
+<Note>
+  In Motion Svelte, the tap gesture is implemented through press events (`whilePress`, `onpressstart`, etc.).
+</Note>
+
+## Basic usage
+
+Animate while an element is being pressed:
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+</script>
+
+<motion.button
+  whilePress={{ scale: 0.95 }}
+>
+  Press me!
+</motion.button>
+```
+
+## Multiple properties
+
+Animate multiple properties during press:
+
+```svelte
+<motion.button
+  whilePress={{
+    scale: 0.95,
+    backgroundColor: "#e0e0f0",
+    borderColor: "#6366f1"
+  }}
+>
+  Multi-property press effect
+</motion.button>
+```
+
+## Press events
+
+Listen to press lifecycle events:
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+  import type { EventInfo } from "motion-sv";
+
+  function handlePressStart(event: PointerEvent, info: EventInfo) {
+    console.log('Press started at:', info.point);
+  }
+
+  function handlePress(event: PointerEvent, info: EventInfo) {
+    console.log('Press completed!');
+  }
+
+  function handlePressCancel(event: PointerEvent, info: EventInfo) {
+    console.log('Press cancelled');
+  }
+</script>
+
+<motion.button
+  onpressstart={handlePressStart}
+  onpress={handlePress}
+  onpresscancel={handlePressCancel}
+>
+  Press with events
+</motion.button>
+```
+
+## Global press target
+
+Attach press listeners to the window instead of the element:
+
+```svelte
+<motion.button
+  whilePress={{ scale: 0.95 }}
+  globalpresstarget={true}
+>
+  Press anywhere to release
+</motion.button>
+```
+
+This is useful for drag interactions where you want to detect pointer up events even when the pointer moves outside the element.
+
+## Combining with hover
+
+Create rich interactive experiences by combining press and hover:
+
+```svelte
+<motion.button
+  whileHover={{ scale: 1.05 }}
+  whilePress={{ scale: 0.95 }}
+  transition={{ type: "spring", stiffness: 400 }}
+>
+  Hover and press me
+</motion.button>
+```
+
+## Real-world examples
+
+### Button with feedback
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+</script>
+
+<motion.button
+  whileHover={{ scale: 1.05 }}
+  whilePress={{ scale: 0.95 }}
+  style="
+    padding: 12px 24px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  "
+>
+  Click Me
+</motion.button>
+```
+
+### Toggle button
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+  let isActive = $state(false);
+</script>
+
+<motion.button
+  whilePress={{ scale: 0.95 }}
+  animate={{
+    backgroundColor: isActive ? "#6366f1" : "#e5e7eb",
+    color: isActive ? "#ffffff" : "#374151"
+  }}
+  onpress={() => isActive = !isActive}
+  style="
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    font-weight: 500;
+    cursor: pointer;
+  "
+>
+  {isActive ? 'Active' : 'Inactive'}
+</motion.button>
+```
+
+### Icon button with ripple effect
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+  let showRipple = $state(false);
+</script>
+
+<div style="position: relative; display: inline-block;">
+  <motion.button
+    whilePress={{ scale: 0.9 }}
+    onpressstart={() => showRipple = true}
+    onpress={() => showRipple = false}
+    style="
+      position: relative;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: none;
+      background: #6366f1;
+      color: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      overflow: hidden;
+    "
+  >
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+    </svg>
+    
+    {#if showRipple}
+      <motion.div
+        initial={{ scale: 0, opacity: 0.5 }}
+        animate={{ scale: 2, opacity: 0 }}
+        style="
+          position: absolute;
+          width: 100%;
+          height: 100%;
+          border-radius: 50%;
+          background: white;
+        "
+      />
+    {/if}
+  </motion.button>
+</div>
+```
+
+### Card with press action
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+  
+  function handleCardPress() {
+    console.log('Card pressed!');
+  }
+</script>
+
+<motion.div
+  whileHover={{ y: -5 }}
+  whilePress={{ scale: 0.98 }}
+  onpress={handleCardPress}
+  style="
+    width: 280px;
+    padding: 24px;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    cursor: pointer;
+  "
+>
+  <h3 style="margin: 0 0 12px 0; color: #1f2937;">Interactive Card</h3>
+  <p style="margin: 0; color: #6b7280; line-height: 1.5;">
+    Press this card to trigger an action. Works on both touch and mouse.
+  </p>
+</motion.div>
+```
+
+### Checkbox
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+  let checked = $state(false);
+</script>
+
+<div style="display: flex; align-items: center; gap: 12px;">
+  <motion.button
+    whilePress={{ scale: 0.9 }}
+    animate={{
+      backgroundColor: checked ? "#6366f1" : "#ffffff",
+      borderColor: checked ? "#6366f1" : "#d1d5db"
+    }}
+    onpress={() => checked = !checked}
+    style="
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 2px solid;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    "
+  >
+    {#if checked}
+      <motion.svg
+        initial={{ scale: 0 }}
+        animate={{ scale: 1 }}
+        width="16"
+        height="16"
+        viewBox="0 0 16 16"
+        fill="white"
+      >
+        <path d="M13 4L6 11L3 8" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </motion.svg>
+    {/if}
+  </motion.button>
+  
+  <span>Accept terms and conditions</span>
+</div>
+```
+
+### Submit button with loading state
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+  let isLoading = $state(false);
+
+  async function handleSubmit() {
+    isLoading = true;
+    // Simulate API call
+    await new Promise(resolve => setTimeout(resolve, 2000));
+    isLoading = false;
+  }
+</script>
+
+<motion.button
+  whileHover={!isLoading && { scale: 1.05 }}
+  whilePress={!isLoading && { scale: 0.95 }}
+  onpress={handleSubmit}
+  disabled={isLoading}
+  animate={{
+    opacity: isLoading ? 0.6 : 1
+  }}
+  style="
+    padding: 12px 32px;
+    background: #10b981;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: {isLoading ? 'not-allowed' : 'pointer'};
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  "
+>
+  {#if isLoading}
+    <motion.div
+      animate={{ rotate: 360 }}
+      transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
+      style="width: 20px; height: 20px; border: 2px solid white; border-top-color: transparent; border-radius: 50%;"
+    />
+    Processing...
+  {:else}
+    Submit
+  {/if}
+</motion.button>
+```
+
+## Touch vs mouse behavior
+
+The press gesture works seamlessly across touch and mouse inputs:
+
+- **Mouse**: Press starts on `mousedown`, completes on `mouseup`
+- **Touch**: Press starts on `touchstart`, completes on `touchend`
+- **Pointer**: Uses unified pointer events for all input types
+
+A press is cancelled if:
+- The pointer moves outside the element (unless `globalpresstarget` is true)
+- The user scrolls
+- Another interaction interrupts it
+
+## Accessibility
+
+For keyboard accessibility, use semantic HTML elements:
+
+```svelte
+<motion.button
+  whilePress={{ scale: 0.95 }}
+  onpress={handleAction}
+>
+  Keyboard accessible
+</motion.button>
+```
+
+Buttons automatically support:
+- Enter and Space key activation
+- Focus states
+- Screen reader announcements
+
+## Props
+
+### whilePress
+
+<ParamField path="whilePress" type="VariantLabels | TargetAndTransition">
+  Animation values to apply while element is pressed.
+</ParamField>
+
+### globalpresstarget
+
+<ParamField path="globalpresstarget" type="boolean" default="false">
+  Attach press listeners to window instead of element.
+</ParamField>
+
+## Event handlers
+
+### onpressstart
+
+<ParamField path="onpressstart" type="(event: PointerEvent, info: EventInfo) => void">
+  Fires when press begins (pointer down).
+</ParamField>
+
+### onpress
+
+<ParamField path="onpress" type="(event: PointerEvent, info: EventInfo) => void">
+  Fires when press completes successfully (pointer up on element).
+</ParamField>
+
+### onpresscancel
+
+<ParamField path="onpresscancel" type="(event: PointerEvent, info: EventInfo) => void">
+  Fires when press is cancelled (pointer moves outside, scroll, etc.).
+</ParamField>
+
+## EventInfo
+
+The `info` parameter in press event handlers contains:
+
+```typescript
+interface EventInfo {
+  // Position of the event relative to device/page
+  point: { x: number; y: number };
+}
+```

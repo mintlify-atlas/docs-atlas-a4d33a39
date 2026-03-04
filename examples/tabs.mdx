@@ -1,0 +1,711 @@
+---
+title: "Animated Tabs"
+description: "Create beautiful tab interfaces with smooth indicator animations"
+---
+
+Animated tabs are a popular UI pattern. Motion Svelte makes it easy to create smooth tab transitions with the `layoutId` feature.
+
+## Basic tabs
+
+Create a simple tab interface with an animated indicator:
+
+```svelte
+<script lang="ts">
+  import { motion, createLayoutMotion } from "motion-sv";
+
+  const tabs = ["Home", "About", "Contact"];
+  let activeTab = $state("Home");
+
+  const layout = createLayoutMotion(motion);
+  const setTab = layout.update.with((tab: string) => {
+    activeTab = tab;
+  });
+</script>
+
+<div class="tabs">
+  {#each tabs as tab}
+    <button
+      class="tab"
+      class:active={activeTab === tab}
+      onclick={() => setTab(tab)}
+    >
+      {#if activeTab === tab}
+        <layout.div
+          layoutId="tab-indicator"
+          class="indicator"
+          transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+        />
+      {/if}
+      <span>{tab}</span>
+    </button>
+  {/each}
+</div>
+
+<style>
+  .tabs {
+    display: flex;
+    gap: 8px;
+    background: #f5f5f5;
+    padding: 4px;
+    border-radius: 12px;
+    width: fit-content;
+  }
+
+  .tab {
+    position: relative;
+    padding: 8px 16px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #666;
+    transition: color 0.2s;
+  }
+
+  .tab.active {
+    color: #000;
+  }
+
+  .indicator {
+    position: absolute;
+    inset: 0;
+    background: white;
+    border-radius: 8px;
+    z-index: -1;
+  }
+
+  span {
+    position: relative;
+  }
+</style>
+```
+
+<Tip>
+  The `layoutId` prop tells Motion Svelte to animate between elements that share the same ID.
+</Tip>
+
+## Directional navigation tabs
+
+Create a more sophisticated tab system with directional navigation:
+
+```svelte
+<script lang="ts">
+  import { MotionConfig, motion, createLayoutMotion, STOP_UPDATE } from "motion-sv";
+
+  const TABS = ["Saved Sites", "Collections", "48 Following", "32 Followers"];
+
+  let activeTab = $state(TABS[0]);
+  let direction = $state<"horizontal" | "vertical">("horizontal");
+
+  const layout = createLayoutMotion(motion);
+
+  const setTab = layout.update.with((tab: string) => {
+    if (tab === activeTab) return STOP_UPDATE;
+    activeTab = tab;
+  });
+
+  const setDirection = layout.update.with(() => {
+    direction = direction === "vertical" ? "horizontal" : "vertical";
+  });
+</script>
+
+<div class="container">
+  <MotionConfig transition={{ type: "spring", bounce: 0, duration: 0.4 }}>
+    <layout.ul
+      class={[
+        "tab-list",
+        direction === "horizontal" ? "horizontal" : "vertical",
+      ]}
+    >
+      {#each TABS as tab (tab)}
+        <layout.li
+          class={[
+            "tab-item",
+            activeTab === tab ? "active" : "inactive",
+          ]}
+          tabindex={0}
+          onfocus={() => setTab(tab)}
+          onmouseenter={() => setTab(tab)}
+        >
+          {#if activeTab === tab}
+            <layout.div
+              layoutId="tab-indicator"
+              class="indicator"
+            />
+          {/if}
+          <span class="tab-text">{tab}</span>
+        </layout.li>
+      {/each}
+    </layout.ul>
+
+    <button
+      onclick={setDirection}
+      aria-label={`Change direction to ${direction === "vertical" ? "horizontal" : "vertical"}`}
+      class="direction-toggle"
+    >
+      <motion.svg
+        initial={false}
+        animate={{ rotate: direction === "vertical" ? 0 : 90 }}
+        class="arrow"
+        viewBox="0 0 19 16"
+        fill="none"
+      >
+        <path
+          fill-rule="evenodd"
+          clip-rule="evenodd"
+          d="M11 0.482178L18.5178 7.9999L11 15.5177L9.2322 13.7499L13.7322 9.2499H0V6.7499H13.7322L9.2322 2.24995L11 0.482178Z"
+          fill="currentColor"
+        />
+      </motion.svg>
+    </button>
+  </MotionConfig>
+</div>
+
+<style>
+  .container {
+    position: relative;
+    width: 600px;
+    height: 256px;
+    display: flex;
+    align-items: center;
+    margin: 0 auto;
+  }
+
+  .tab-list {
+    margin: 0 auto;
+    display: flex;
+    width: fit-content;
+    gap: 8px;
+  }
+
+  .tab-list.horizontal {
+    flex-direction: row;
+    justify-content: center;
+  }
+
+  .tab-list.vertical {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .tab-item {
+    position: relative;
+    cursor: pointer;
+    padding: 8px;
+    font-size: 14px;
+    outline: none;
+    transition: color 0.2s;
+    list-style: none;
+  }
+
+  .tab-item.active {
+    color: #f5f5f5;
+  }
+
+  .tab-item.inactive {
+    color: #999;
+  }
+
+  .indicator {
+    position: absolute;
+    inset: 0;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .tab-text {
+    position: relative;
+  }
+
+  .direction-toggle {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: none;
+    background: transparent;
+    color: white;
+    opacity: 0.5;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .direction-toggle:hover {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.1);
+  }
+
+  .arrow {
+    width: 12px;
+    height: 12px;
+  }
+</style>
+```
+
+<Note>
+  `MotionConfig` lets you set default transition values for all child motion components.
+</Note>
+
+## Tabs with content transitions
+
+Animate tab content as it changes:
+
+```svelte
+<script lang="ts">
+  import { motion, createLayoutMotion, AnimatePresence } from "motion-sv";
+
+  const tabs = [
+    { id: "profile", label: "Profile", icon: "👤" },
+    { id: "settings", label: "Settings", icon: "⚙️" },
+    { id: "notifications", label: "Notifications", icon: "🔔" },
+  ];
+
+  const content = {
+    profile: "Your profile information",
+    settings: "Adjust your preferences",
+    notifications: "Manage your notifications",
+  };
+
+  let activeTab = $state("profile");
+
+  const layout = createLayoutMotion(motion);
+  const setTab = layout.update.with((tab: string) => {
+    activeTab = tab;
+  });
+</script>
+
+<div class="tabs-container">
+  <div class="tabs">
+    {#each tabs as tab}
+      <button
+        class="tab"
+        class:active={activeTab === tab.id}
+        onclick={() => setTab(tab.id)}
+      >
+        <span class="icon">{tab.icon}</span>
+        <span>{tab.label}</span>
+        {#if activeTab === tab.id}
+          <layout.div
+            layoutId="underline"
+            class="underline"
+          />
+        {/if}
+      </button>
+    {/each}
+  </div>
+
+  <AnimatePresence mode="wait">
+    {#key activeTab}
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -10 }}
+        transition={{ duration: 0.2 }}
+        class="content"
+      >
+        {content[activeTab]}
+      </motion.div>
+    {/key}
+  </AnimatePresence>
+</div>
+
+<style>
+  .tabs-container {
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .tab {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #6b7280;
+    font-size: 14px;
+    transition: color 0.2s;
+  }
+
+  .tab.active {
+    color: #667eea;
+  }
+
+  .icon {
+    font-size: 18px;
+  }
+
+  .underline {
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: #667eea;
+  }
+
+  .content {
+    padding: 24px;
+    background: #f9fafb;
+    border-radius: 0 0 8px 8px;
+    min-height: 200px;
+  }
+</style>
+```
+
+## Pill-style tabs
+
+Create modern pill-shaped tabs:
+
+```svelte
+<script lang="ts">
+  import { motion, createLayoutMotion } from "motion-sv";
+
+  const tabs = ["All", "Active", "Completed", "Archived"];
+  let activeTab = $state("All");
+
+  const layout = createLayoutMotion(motion);
+  const setTab = layout.update.with((tab: string) => {
+    activeTab = tab;
+  });
+</script>
+
+<div class="pill-tabs">
+  {#each tabs as tab}
+    <button
+      class="pill-tab"
+      class:active={activeTab === tab}
+      onclick={() => setTab(tab)}
+    >
+      {#if activeTab === tab}
+        <layout.div
+          layoutId="pill-bg"
+          class="pill-background"
+          transition={{ type: "spring", bounce: 0.15, duration: 0.5 }}
+        />
+      {/if}
+      <span class="pill-label">{tab}</span>
+    </button>
+  {/each}
+</div>
+
+<style>
+  .pill-tabs {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    background: #f5f5f5;
+    border-radius: 100px;
+  }
+
+  .pill-tab {
+    position: relative;
+    padding: 8px 20px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #666;
+    font-size: 14px;
+    font-weight: 500;
+    border-radius: 100px;
+    transition: color 0.2s;
+  }
+
+  .pill-tab.active {
+    color: white;
+  }
+
+  .pill-background {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 100px;
+    z-index: -1;
+  }
+
+  .pill-label {
+    position: relative;
+  }
+</style>
+```
+
+## Vertical tabs
+
+Create a sidebar-style vertical tab layout:
+
+```svelte
+<script lang="ts">
+  import { motion, createLayoutMotion } from "motion-sv";
+
+  const tabs = [
+    { id: "dashboard", label: "Dashboard", icon: "📊" },
+    { id: "analytics", label: "Analytics", icon: "📈" },
+    { id: "reports", label: "Reports", icon: "📄" },
+    { id: "team", label: "Team", icon: "👥" },
+  ];
+
+  let activeTab = $state("dashboard");
+
+  const layout = createLayoutMotion(motion);
+  const setTab = layout.update.with((tab: string) => {
+    activeTab = tab;
+  });
+</script>
+
+<div class="vertical-tabs">
+  {#each tabs as tab}
+    <button
+      class="vertical-tab"
+      class:active={activeTab === tab.id}
+      onclick={() => setTab(tab.id)}
+    >
+      {#if activeTab === tab.id}
+        <layout.div
+          layoutId="vertical-indicator"
+          class="vertical-indicator"
+        />
+      {/if}
+      <span class="icon">{tab.icon}</span>
+      <span class="label">{tab.label}</span>
+    </button>
+  {/each}
+</div>
+
+<style>
+  .vertical-tabs {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 200px;
+    padding: 8px;
+    background: #f9fafb;
+    border-radius: 12px;
+  }
+
+  .vertical-tab {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #6b7280;
+    font-size: 14px;
+    text-align: left;
+    border-radius: 8px;
+    transition: color 0.2s;
+  }
+
+  .vertical-tab.active {
+    color: #667eea;
+  }
+
+  .vertical-indicator {
+    position: absolute;
+    inset: 0;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    z-index: -1;
+  }
+
+  .icon {
+    font-size: 18px;
+  }
+
+  .label {
+    position: relative;
+    font-weight: 500;
+  }
+</style>
+```
+
+## Complete tab example
+
+A full-featured tab component with icons and badges:
+
+```svelte
+<script lang="ts">
+  import { motion, createLayoutMotion, AnimatePresence } from "motion-sv";
+
+  const tabs = [
+    { id: "inbox", label: "Inbox", icon: "📥", badge: 5 },
+    { id: "sent", label: "Sent", icon: "📤", badge: null },
+    { id: "drafts", label: "Drafts", icon: "📝", badge: 2 },
+    { id: "trash", label: "Trash", icon: "🗑️", badge: null },
+  ];
+
+  let activeTab = $state("inbox");
+
+  const layout = createLayoutMotion(motion);
+  const setTab = layout.update.with((tab: string) => {
+    activeTab = tab;
+  });
+</script>
+
+<div class="tab-container">
+  <div class="tab-header">
+    {#each tabs as tab}
+      <button
+        class="tab-button"
+        class:active={activeTab === tab.id}
+        onclick={() => setTab(tab.id)}
+      >
+        {#if activeTab === tab.id}
+          <layout.div
+            layoutId="active-tab"
+            class="active-bg"
+            transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+          />
+        {/if}
+        <span class="tab-icon">{tab.icon}</span>
+        <span class="tab-label">{tab.label}</span>
+        {#if tab.badge}
+          <span class="badge">{tab.badge}</span>
+        {/if}
+      </button>
+    {/each}
+  </div>
+
+  <div class="tab-content">
+    <AnimatePresence mode="wait">
+      {#key activeTab}
+        <motion.div
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -20 }}
+          transition={{ duration: 0.2 }}
+        >
+          Content for {activeTab}
+        </motion.div>
+      {/key}
+    </AnimatePresence>
+  </div>
+</div>
+
+<style>
+  .tab-container {
+    max-width: 600px;
+    margin: 0 auto;
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+  }
+
+  .tab-header {
+    display: flex;
+    padding: 8px;
+    gap: 4px;
+    background: #f9fafb;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .tab-button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: #6b7280;
+    font-size: 14px;
+    font-weight: 500;
+    border-radius: 8px;
+    transition: color 0.2s;
+  }
+
+  .tab-button.active {
+    color: #667eea;
+  }
+
+  .active-bg {
+    position: absolute;
+    inset: 0;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    z-index: -1;
+  }
+
+  .tab-icon {
+    font-size: 16px;
+  }
+
+  .tab-label {
+    position: relative;
+  }
+
+  .badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    background: #ef4444;
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 10px;
+  }
+
+  .tab-content {
+    padding: 24px;
+    min-height: 200px;
+  }
+</style>
+```
+
+## Best practices
+
+<AccordionGroup>
+  <Accordion title="Use layoutId consistently">
+    Use the same `layoutId` value for the indicator element across all tabs for smooth transitions.
+  </Accordion>
+
+  <Accordion title="Keep tab labels short">
+    Tabs work best with concise labels (1-2 words). Use tooltips for longer descriptions.
+  </Accordion>
+
+  <Accordion title="Make tabs keyboard accessible">
+    Add proper `tabindex`, focus states, and keyboard navigation support.
+  </Accordion>
+
+  <Accordion title="Optimize spring settings">
+    Use low bounce values (0-0.2) for tab indicators to avoid excessive movement.
+  </Accordion>
+</AccordionGroup>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Layout animations" icon="grid" href="/concepts/layout-animations">
+    Learn about layoutId and FLIP technique
+  </Card>
+  <Card title="Gestures" icon="hand-pointer" href="/concepts/gestures">
+    Add hover and tap interactions
+  </Card>
+  <Card title="AnimatePresence" icon="eye-slash" href="/components/animate-presence">
+    Animate content changes
+  </Card>
+  <Card title="Modals" icon="window-maximize" href="/examples/modals">
+    Create animated modal dialogs
+  </Card>
+</CardGroup>

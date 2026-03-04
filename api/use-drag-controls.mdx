@@ -1,0 +1,282 @@
+---
+title: "useDragControls"
+description: "Programmatically control drag gestures on motion components"
+icon: "hand-pointer"
+---
+
+## Overview
+
+`useDragControls` creates a `DragControls` instance that can manually trigger drag gestures on one or more `drag`-enabled motion components. This is useful when you want to initiate dragging from a different element than the draggable component itself.
+
+## Function Signature
+
+```typescript
+function useDragControls(): DragControls
+
+interface DragControls {
+  start(event: PointerEvent, options?: DragControlOptions): void;
+}
+
+interface DragControlOptions {
+  snapToCursor?: boolean;
+}
+```
+
+## Usage
+
+### Basic Drag Handle
+
+```svelte
+<script lang="ts">
+  import { motion, useDragControls } from "motion-sv";
+  
+  const dragControls = useDragControls();
+  
+  function startDrag(event: PointerEvent) {
+    dragControls.start(event);
+  }
+</script>
+
+<div class="container">
+  <div class="handle" onpointerdown={startDrag}>
+    ⋮⋮ Drag handle
+  </div>
+  
+  <motion.div
+    drag
+    dragControls={dragControls}
+    class="draggable"
+  >
+    Draggable content
+  </motion.div>
+</div>
+
+<style>
+  .handle {
+    cursor: grab;
+    padding: 10px;
+    background: #f0f0f0;
+  }
+  .handle:active {
+    cursor: grabbing;
+  }
+</style>
+```
+
+### Video Scrubber
+
+Click anywhere on the scrubber to jump to that position:
+
+```svelte
+<script lang="ts">
+  import { motion, useDragControls, useMotionValue } from "motion-sv";
+  
+  const dragControls = useDragControls();
+  const progress = useMotionValue(0);
+  
+  function handleScrubberClick(event: PointerEvent) {
+    dragControls.start(event, { snapToCursor: true });
+  }
+</script>
+
+<div class="scrubber" onpointerdown={handleScrubberClick}>
+  <div class="track" />
+  <motion.div
+    class="thumb"
+    drag="x"
+    dragControls={dragControls}
+    dragConstraints={{ left: 0, right: 200 }}
+    style={{ x: progress }}
+  />
+</div>
+
+<style>
+  .scrubber {
+    position: relative;
+    width: 200px;
+    height: 6px;
+    cursor: pointer;
+  }
+  .track {
+    width: 100%;
+    height: 100%;
+    background: #ddd;
+    border-radius: 3px;
+  }
+  .thumb {
+    position: absolute;
+    top: -5px;
+    width: 16px;
+    height: 16px;
+    background: #8B5CF6;
+    border-radius: 50%;
+    cursor: grab;
+  }
+</style>
+```
+
+### Custom Slider
+
+```svelte
+<script lang="ts">
+  import { motion, useDragControls, useMotionValue, useTransform } from "motion-sv";
+  
+  const dragControls = useDragControls();
+  const x = useMotionValue(0);
+  const value = useTransform(x, [0, 200], [0, 100]);
+  
+  let displayValue = $state(0);
+  
+  $effect(() => {
+    const unsubscribe = value.on("change", (v) => {
+      displayValue = Math.round(v);
+    });
+    return unsubscribe;
+  });
+  
+  function handleTrackClick(event: PointerEvent) {
+    dragControls.start(event, { snapToCursor: true });
+  }
+</script>
+
+<div class="slider">
+  <div class="track" onpointerdown={handleTrackClick}>
+    <motion.div
+      class="thumb"
+      drag="x"
+      dragControls={dragControls}
+      dragConstraints={{ left: 0, right: 200 }}
+      dragElastic={0}
+      style={{ x }}
+    />
+  </div>
+  <div class="value">{displayValue}</div>
+</div>
+```
+
+### Controlling Multiple Elements
+
+Use the same DragControls instance to control multiple draggable elements:
+
+```svelte
+<script lang="ts">
+  import { motion, useDragControls } from "motion-sv";
+  
+  const dragControls = useDragControls();
+  
+  function startDrag(event: PointerEvent) {
+    dragControls.start(event);
+  }
+</script>
+
+<button onpointerdown={startDrag}>
+  Move all boxes
+</button>
+
+<motion.div
+  drag
+  dragControls={dragControls}
+  style={{ background: "red" }}
+>
+  Box 1
+</motion.div>
+
+<motion.div
+  drag
+  dragControls={dragControls}
+  style={{ background: "blue" }}
+>
+  Box 2
+</motion.div>
+
+<motion.div
+  drag
+  dragControls={dragControls}
+  style={{ background: "green" }}
+>
+  Box 3
+</motion.div>
+```
+
+### Snap to Cursor
+
+The `snapToCursor` option immediately moves the draggable element's center to the cursor position:
+
+```svelte
+<script lang="ts">
+  import { motion, useDragControls } from "motion-sv";
+  
+  const dragControls = useDragControls();
+  
+  function startDragWithSnap(event: PointerEvent) {
+    dragControls.start(event, { snapToCursor: true });
+  }
+</script>
+
+<div class="clickable-area" onpointerdown={startDragWithSnap}>
+  Click anywhere to move the element here
+</div>
+
+<motion.div
+  drag
+  dragControls={dragControls}
+  class="draggable"
+>
+  I snap to cursor
+</motion.div>
+```
+
+## Methods
+
+### `start()`
+
+Manually initiate a drag gesture.
+
+<ParamField path="event" type="PointerEvent" required>
+  The pointer event that triggers the drag. This provides the initial cursor position.
+</ParamField>
+
+<ParamField path="options" type="DragControlOptions">
+  Optional configuration for the drag behavior
+</ParamField>
+
+<ParamField path="options.snapToCursor" type="boolean" default="false">
+  If `true`, the element immediately jumps to align its center with the cursor position
+</ParamField>
+
+## Use Cases
+
+<CardGroup cols={2}>
+  <Card title="Custom drag handles" icon="hand-pointer">
+    Separate the drag trigger from the draggable element
+  </Card>
+  <Card title="Scrubbers and sliders" icon="sliders">
+    Click anywhere to jump and drag
+  </Card>
+  <Card title="Synchronized dragging" icon="arrows-rotate">
+    Control multiple elements with one trigger
+  </Card>
+  <Card title="Contextual dragging" icon="list-check">
+    Start drag from list item actions
+  </Card>
+</CardGroup>
+
+## Notes
+
+<Tip>
+Use `snapToCursor: true` for click-to-position interactions like video scrubbers, where you want the element to immediately jump to the click location.
+</Tip>
+
+<Note>
+The motion component must have the `drag` prop set and the `dragControls` prop assigned to the DragControls instance.
+</Note>
+
+<Warning>
+Make sure the element that triggers `dragControls.start()` doesn't interfere with the draggable element's own pointer events.
+</Warning>
+
+## Related
+
+- [Drag gesture](/gestures/drag) - Configure drag behavior
+- [Drag example](/examples/drag-and-drop) - Complete drag-and-drop patterns
+- [motion component](/api/motion) - Props reference

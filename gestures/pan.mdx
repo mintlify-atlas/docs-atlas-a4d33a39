@@ -1,0 +1,587 @@
+---
+title: "Pan"
+description: "Track pointer movement with velocity, offset, and delta information"
+icon: "arrows"
+---
+
+## Overview
+
+The pan gesture tracks pointer movement across the screen, providing detailed information about the gesture including position, velocity, offset, and delta. Unlike drag, pan doesn't move the element—it only tracks the pointer movement.
+
+Pan is useful for:
+- Custom scroll implementations
+- Swipe gestures
+- Drawing or signature capture
+- Game controls
+- Custom sliders and scrubbers
+
+## Basic usage
+
+Listen to pan events to track pointer movement:
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+  import type { PanInfo } from "motion-sv";
+
+  function handlePan(event: PointerEvent, info: PanInfo) {
+    console.log('Panning:', info.offset);
+  }
+</script>
+
+<motion.div
+  onpan={handlePan}
+  style="width: 300px; height: 300px; background: #f0f0f0;"
+>
+  Pan anywhere in this area
+</motion.div>
+```
+
+## Pan lifecycle
+
+Track the complete pan gesture lifecycle:
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+  import type { PanInfo } from "motion-sv";
+
+  function handlePanSessionStart(event: PointerEvent, info: PanInfo) {
+    console.log('Pointer down');
+  }
+
+  function handlePanStart(event: PointerEvent, info: PanInfo) {
+    console.log('Pan started (moved > 3px):', info.offset);
+  }
+
+  function handlePan(event: PointerEvent, info: PanInfo) {
+    console.log('Panning:', info.delta, info.velocity);
+  }
+
+  function handlePanEnd(event: PointerEvent, info: PanInfo) {
+    console.log('Pan ended with velocity:', info.velocity);
+  }
+</script>
+
+<motion.div
+  onpansessionstart={handlePanSessionStart}
+  onpanstart={handlePanStart}
+  onpan={handlePan}
+  onpanend={handlePanEnd}
+>
+  Track complete pan lifecycle
+</motion.div>
+```
+
+<Note>
+  Pan gestures require moving more than 3 pixels before `onpanstart` fires. `onpansessionstart` fires immediately on pointer down.
+</Note>
+
+## Understanding PanInfo
+
+The `info` object provides detailed gesture information:
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+  import type { PanInfo } from "motion-sv";
+
+  function handlePan(event: PointerEvent, info: PanInfo) {
+    // Current pointer position
+    console.log('Point:', info.point.x, info.point.y);
+    
+    // Distance moved since last event
+    console.log('Delta:', info.delta.x, info.delta.y);
+    
+    // Total distance from pan start
+    console.log('Offset:', info.offset.x, info.offset.y);
+    
+    // Current velocity in px/ms
+    console.log('Velocity:', info.velocity.x, info.velocity.y);
+  }
+</script>
+
+<motion.div onpan={handlePan}>
+  Pan to see info in console
+</motion.div>
+```
+
+## Real-world examples
+
+### Swipe detector
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+  import type { PanInfo } from "motion-sv";
+  
+  let swipeResult = $state('');
+
+  function handlePanEnd(event: PointerEvent, info: PanInfo) {
+    const swipeThreshold = 50;
+    const swipeVelocity = 0.5;
+
+    // Detect horizontal swipe
+    if (Math.abs(info.offset.x) > swipeThreshold || Math.abs(info.velocity.x) > swipeVelocity) {
+      if (info.offset.x > 0) {
+        swipeResult = 'Swiped right!';
+      } else {
+        swipeResult = 'Swiped left!';
+      }
+    }
+    // Detect vertical swipe
+    else if (Math.abs(info.offset.y) > swipeThreshold || Math.abs(info.velocity.y) > swipeVelocity) {
+      if (info.offset.y > 0) {
+        swipeResult = 'Swiped down!';
+      } else {
+        swipeResult = 'Swiped up!';
+      }
+    }
+  }
+</script>
+
+<motion.div
+  onpanend={handlePanEnd}
+  style="
+    width: 300px;
+    height: 200px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 18px;
+    font-weight: 600;
+    cursor: grab;
+  "
+>
+  {swipeResult || 'Swipe me!'}
+</motion.div>
+```
+
+### Custom slider
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+  import type { PanInfo } from "motion-sv";
+  
+  let position = $state(0);
+  let isDragging = $state(false);
+
+  function handlePan(event: PointerEvent, info: PanInfo) {
+    // Update position based on pan offset
+    const newPosition = Math.max(0, Math.min(280, info.offset.x));
+    position = newPosition;
+  }
+
+  const value = Math.round((position / 280) * 100);
+</script>
+
+<div style="padding: 40px;">
+  <div style="position: relative; width: 300px; height: 40px;">
+    <!-- Track -->
+    <div style="
+      position: absolute;
+      top: 18px;
+      width: 100%;
+      height: 4px;
+      background: #e5e7eb;
+      border-radius: 2px;
+    " />
+    
+    <!-- Progress -->
+    <div style="
+      position: absolute;
+      top: 18px;
+      width: {position}px;
+      height: 4px;
+      background: #6366f1;
+      border-radius: 2px;
+      transition: width 0.1s;
+    " />
+    
+    <!-- Handle -->
+    <motion.div
+      onpanstart={() => isDragging = true}
+      onpan={handlePan}
+      onpanend={() => isDragging = false}
+      animate={{ x: position }}
+      whilePan={{ scale: 1.2 }}
+      style="
+        position: absolute;
+        left: 0;
+        top: 10px;
+        width: 20px;
+        height: 20px;
+        background: #6366f1;
+        border-radius: 50%;
+        cursor: grab;
+        box-shadow: 0 2px 8px rgba(99, 102, 241, 0.3);
+      "
+    />
+  </div>
+  
+  <p style="margin-top: 24px; text-align: center; color: #374151;">
+    Value: {value}%
+  </p>
+</div>
+```
+
+### Drawing canvas
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+  import type { PanInfo } from "motion-sv";
+  
+  let paths = $state<string[]>([]);
+  let currentPath = $state('');
+
+  function handlePanStart(event: PointerEvent, info: PanInfo) {
+    currentPath = `M ${info.point.x} ${info.point.y}`;
+  }
+
+  function handlePan(event: PointerEvent, info: PanInfo) {
+    currentPath += ` L ${info.point.x} ${info.point.y}`;
+  }
+
+  function handlePanEnd() {
+    if (currentPath) {
+      paths = [...paths, currentPath];
+      currentPath = '';
+    }
+  }
+
+  function clear() {
+    paths = [];
+  }
+</script>
+
+<div style="display: flex; flex-direction: column; gap: 12px;">
+  <motion.svg
+    onpanstart={handlePanStart}
+    onpan={handlePan}
+    onpanend={handlePanEnd}
+    width="400"
+    height="300"
+    style="
+      border: 2px solid #e5e7eb;
+      border-radius: 8px;
+      background: white;
+      cursor: crosshair;
+    "
+  >
+    {#each paths as path}
+      <path
+        d={path}
+        stroke="#6366f1"
+        stroke-width="2"
+        fill="none"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    {/each}
+    {#if currentPath}
+      <path
+        d={currentPath}
+        stroke="#6366f1"
+        stroke-width="2"
+        fill="none"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    {/if}
+  </motion.svg>
+  
+  <button onclick={clear} style="
+    padding: 8px 16px;
+    background: #ef4444;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+  ">
+    Clear
+  </button>
+</div>
+```
+
+### Velocity meter
+
+```svelte
+<script lang="ts">
+  import { motion } from "motion-sv";
+  import type { PanInfo } from "motion-sv";
+  
+  let velocity = $state({ x: 0, y: 0 });
+  let speed = $state(0);
+
+  function handlePan(event: PointerEvent, info: PanInfo) {
+    velocity = info.velocity;
+    speed = Math.sqrt(velocity.x ** 2 + velocity.y ** 2);
+  }
+
+  function handlePanEnd() {
+    velocity = { x: 0, y: 0 };
+    speed = 0;
+  }
+</script>
+
+<div style="display: flex; flex-direction: column; gap: 16px;">
+  <motion.div
+    onpan={handlePan}
+    onpanend={handlePanEnd}
+    style="
+      width: 300px;
+      height: 200px;
+      background: #f3f4f6;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+    "
+  >
+    <p style="color: #6b7280;">Pan to measure velocity</p>
+  </motion.div>
+  
+  <div style="
+    padding: 16px;
+    background: white;
+    border-radius: 8px;
+    border: 1px solid #e5e7eb;
+  ">
+    <div style="margin-bottom: 8px;">
+      <strong>Velocity X:</strong> {velocity.x.toFixed(2)} px/ms
+    </div>
+    <div style="margin-bottom: 8px;">
+      <strong>Velocity Y:</strong> {velocity.y.toFixed(2)} px/ms
+    </div>
+    <div>
+      <strong>Speed:</strong> {speed.toFixed(2)} px/ms
+    </div>
+  </div>
+</div>
+```
+
+### Carousel with momentum
+
+```svelte
+<script lang="ts">
+  import { motion, animate } from "motion-sv";
+  import type { PanInfo } from "motion-sv";
+  
+  let offset = $state(0);
+  let currentSlide = $state(0);
+  const slideWidth = 320;
+  const totalSlides = 5;
+
+  function handlePan(event: PointerEvent, info: PanInfo) {
+    offset = -(currentSlide * slideWidth) + info.offset.x;
+  }
+
+  function handlePanEnd(event: PointerEvent, info: PanInfo) {
+    const threshold = slideWidth / 4;
+    const velocity = info.velocity.x;
+    
+    // Calculate new slide based on offset and velocity
+    if (info.offset.x < -threshold || velocity < -0.5) {
+      currentSlide = Math.min(totalSlides - 1, currentSlide + 1);
+    } else if (info.offset.x > threshold || velocity > 0.5) {
+      currentSlide = Math.max(0, currentSlide - 1);
+    }
+    
+    // Animate to target position
+    offset = -(currentSlide * slideWidth);
+  }
+</script>
+
+<div style="overflow: hidden; width: 320px; border-radius: 12px;">
+  <motion.div
+    onpan={handlePan}
+    onpanend={handlePanEnd}
+    animate={{ x: offset }}
+    transition={{ type: "spring", stiffness: 300, damping: 30 }}
+    style="
+      display: flex;
+      cursor: grab;
+    "
+  >
+    {#each Array(totalSlides) as _, i}
+      <div style="
+        min-width: 320px;
+        height: 200px;
+        background: linear-gradient(135deg, #667eea {i * 20}%, #764ba2 {100 - i * 20}%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 48px;
+        font-weight: bold;
+      ">
+        {i + 1}
+      </div>
+    {/each}
+  </motion.div>
+</div>
+
+<div style="
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 16px;
+">
+  {#each Array(totalSlides) as _, i}
+    <button
+      onclick={() => {
+        currentSlide = i;
+        offset = -(i * slideWidth);
+      }}
+      style="
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        border: none;
+        background: {i === currentSlide ? '#6366f1' : '#d1d5db'};
+        cursor: pointer;
+      "
+    />
+  {/each}
+</div>
+```
+
+## Pan vs Drag
+
+Understand when to use pan vs drag:
+
+| Feature | Pan | Drag |
+|---------|-----|------|
+| Moves element | No | Yes |
+| Provides info | Yes (point, delta, offset, velocity) | Yes (same as pan) |
+| Use case | Tracking gestures | Moving elements |
+| Constraints | No | Yes |
+| Momentum | No | Yes |
+
+Use **pan** when you want to:
+- Track pointer movement without moving the element
+- Implement custom gestures (swipe, draw, etc.)
+- Build custom controls
+
+Use **drag** when you want to:
+- Make an element draggable
+- Apply constraints and momentum
+- Create drag-and-drop interfaces
+
+## Event handlers
+
+### onpansessionstart
+
+<ParamField path="onpansessionstart" type="(event: PointerEvent, info: PanInfo) => void">
+  Fires immediately when pointer goes down, before any movement.
+</ParamField>
+
+### onpanstart
+
+<ParamField path="onpanstart" type="(event: PointerEvent, info: PanInfo) => void">
+  Fires when pan movement exceeds 3 pixels.
+</ParamField>
+
+### onpan
+
+<ParamField path="onpan" type="(event: PointerEvent, info: PanInfo) => void">
+  Fires on every pointer move during pan.
+</ParamField>
+
+### onpanend
+
+<ParamField path="onpanend" type="(event: PointerEvent, info: PanInfo) => void">
+  Fires when pointer is released.
+</ParamField>
+
+## PanInfo
+
+All pan event handlers receive a `PanInfo` object:
+
+```typescript
+interface PanInfo {
+  /**
+   * Current position relative to device/page
+   */
+  point: {
+    x: number;
+    y: number;
+  };
+  
+  /**
+   * Distance moved since last event
+   */
+  delta: {
+    x: number;
+    y: number;
+  };
+  
+  /**
+   * Total distance moved from start
+   */
+  offset: {
+    x: number;
+    y: number;
+  };
+  
+  /**
+   * Current velocity in px/ms
+   */
+  velocity: {
+    x: number;
+    y: number;
+  };
+}
+```
+
+### point
+
+The current pointer position in pixels, relative to the page:
+
+```svelte
+function handlePan(event: PointerEvent, info: PanInfo) {
+  console.log(`Pointer at ${info.point.x}, ${info.point.y}`);
+}
+```
+
+### delta
+
+The distance moved since the last pan event, useful for smooth tracking:
+
+```svelte
+let rotation = $state(0);
+
+function handlePan(event: PointerEvent, info: PanInfo) {
+  rotation += info.delta.x * 0.5;
+}
+```
+
+### offset
+
+The total distance from the pan start position:
+
+```svelte
+function handlePan(event: PointerEvent, info: PanInfo) {
+  const distance = Math.sqrt(info.offset.x ** 2 + info.offset.y ** 2);
+  console.log(`Moved ${distance}px from start`);
+}
+```
+
+### velocity
+
+The current movement speed in pixels per millisecond:
+
+```svelte
+function handlePanEnd(event: PointerEvent, info: PanInfo) {
+  const speed = Math.sqrt(info.velocity.x ** 2 + info.velocity.y ** 2);
+  if (speed > 1) {
+    console.log('Fast swipe!');
+  }
+}
+```

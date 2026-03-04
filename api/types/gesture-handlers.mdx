@@ -1,0 +1,409 @@
+---
+title: Gesture Handlers
+description: Event handler types for gesture interactions
+---
+
+Gesture handler types define the interfaces for handling user interactions like hover, press, drag, focus, and viewport visibility.
+
+## Hover
+
+Handle mouse hover interactions.
+
+### HoverProps
+
+```typescript
+interface HoverProps {
+  whileHover?: VariantLabels | TargetAndTransition;
+  onHoverStart?: HoverEvent;
+  onHoverEnd?: HoverEvent;
+}
+
+type HoverEvent = (event: MouseEvent, info: EventInfo) => void;
+```
+
+<ResponseField name="whileHover" type="VariantLabels | TargetAndTransition">
+  Animation to apply while element is hovered.
+
+  ```svelte
+  <Motion whileHover={{ scale: 1.05 }} />
+  ```
+</ResponseField>
+
+<ResponseField name="onHoverStart" type="(event, info) => void">
+  Callback when hover begins.
+
+  ```svelte
+  <Motion
+    onHoverStart={(e, info) => console.log("Hover started", info)}
+  />
+  ```
+</ResponseField>
+
+<ResponseField name="onHoverEnd" type="(event, info) => void">
+  Callback when hover ends.
+
+  ```svelte
+  <Motion
+    onHoverEnd={(e, info) => console.log("Hover ended", info)}
+  />
+  ```
+</ResponseField>
+
+### Example
+
+```svelte
+<script>
+  let isHovered = $state(false);
+</script>
+
+<Motion
+  whileHover={{ 
+    scale: 1.05,
+    backgroundColor: "#0066ff" 
+  }}
+  onHoverStart={() => isHovered = true}
+  onHoverEnd={() => isHovered = false}
+>
+  {isHovered ? "Hovering!" : "Hover me"}
+</Motion>
+```
+
+## Press
+
+Handle pointer press/tap interactions.
+
+### PressProps
+
+```typescript
+interface PressProps {
+  globalPressTarget?: boolean;
+  whilePress?: VariantLabels | TargetAndTransition;
+  onPressStart?: PressEvent;
+  onPress?: PressEvent;
+  onPressCancel?: PressEvent;
+}
+
+type PressEvent = (event: PointerEvent, info: EventInfo) => void;
+```
+
+<ResponseField name="globalPressTarget" type="boolean">
+  If `true`, attaches the press start listener to window.
+</ResponseField>
+
+<ResponseField name="whilePress" type="VariantLabels | TargetAndTransition">
+  Animation to apply while element is pressed.
+
+  ```svelte
+  <Motion whilePress={{ scale: 0.95 }} />
+  ```
+</ResponseField>
+
+<ResponseField name="onPressStart" type="(event, info) => void">
+  Callback when press begins.
+</ResponseField>
+
+<ResponseField name="onPress" type="(event, info) => void">
+  Callback when press completes successfully.
+</ResponseField>
+
+<ResponseField name="onPressCancel" type="(event, info) => void">
+  Callback when press is cancelled.
+</ResponseField>
+
+### Example
+
+```svelte
+<script>
+  function handlePress(event, info) {
+    console.log("Pressed at", info.point);
+  }
+</script>
+
+<Motion
+  as="button"
+  whilePress={{ scale: 0.95 }}
+  onPress={handlePress}
+>
+  Press me
+</Motion>
+```
+
+## Focus
+
+Handle focus and blur events.
+
+### FocusProps
+
+```typescript
+interface FocusProps {
+  whileFocus?: VariantLabels | TargetAndTransition;
+  onFocus?: (e: FocusEvent) => void;
+  onBlur?: (e: FocusEvent) => void;
+}
+```
+
+<ResponseField name="whileFocus" type="VariantLabels | TargetAndTransition">
+  Animation to apply while element is focused.
+
+  ```svelte
+  <Motion
+    as="input"
+    whileFocus={{ borderColor: "#0066ff", scale: 1.02 }}
+  />
+  ```
+</ResponseField>
+
+<ResponseField name="onFocus" type="(e: FocusEvent) => void">
+  Callback when element receives focus.
+</ResponseField>
+
+<ResponseField name="onBlur" type="(e: FocusEvent) => void">
+  Callback when element loses focus.
+</ResponseField>
+
+### Example
+
+```svelte
+<Motion
+  as="input"
+  whileFocus={{ 
+    borderColor: "#0066ff",
+    boxShadow: "0 0 0 3px rgba(0, 102, 255, 0.2)"
+  }}
+  onFocus={() => console.log("Input focused")}
+  onBlur={() => console.log("Input blurred")}
+  placeholder="Focus me"
+/>
+```
+
+## Drag
+
+Handle drag interactions with advanced configuration.
+
+### DragProps
+
+```typescript
+interface DragProps extends DragHandlers {
+  drag?: boolean | "x" | "y";
+  dragSnapToOrigin?: boolean;
+  dragDirectionLock?: boolean;
+  dragPropagation?: boolean;
+  dragConstraints?: false | Partial<BoundingBox> | HTMLElement;
+  dragElastic?: DragElastic;
+  dragMomentum?: boolean;
+  dragTransition?: InertiaOptions;
+  dragListener?: boolean;
+  dragControls?: DragControls;
+  whileDrag?: VariantLabels | TargetAndTransition;
+}
+```
+
+<ResponseField name="drag" type="boolean | 'x' | 'y'" default="false">
+  Enable dragging. Set `true` for both directions, or `"x"`/`"y"` for single axis.
+
+  ```svelte
+  <Motion drag />
+  <Motion drag="x" />
+  ```
+</ResponseField>
+
+<ResponseField name="dragSnapToOrigin" type="boolean">
+  If `true`, element snaps back to origin when dragging ends.
+</ResponseField>
+
+<ResponseField name="dragDirectionLock" type="boolean">
+  Lock dragging to initially-detected direction.
+</ResponseField>
+
+<ResponseField name="dragConstraints" type="false | Partial<BoundingBox> | HTMLElement">
+  Constraints for draggable area.
+
+  ```svelte
+  <Motion
+    drag
+    dragConstraints={{ left: -100, right: 100, top: -50, bottom: 50 }}
+  />
+  ```
+</ResponseField>
+
+<ResponseField name="dragElastic" type="number | false" default="0.5">
+  Movement allowed outside constraints (0 = none, 1 = full).
+</ResponseField>
+
+<ResponseField name="dragMomentum" type="boolean" default="true">
+  Apply momentum from pan gesture when dragging finishes.
+</ResponseField>
+
+<ResponseField name="dragTransition" type="InertiaOptions">
+  Customize drag inertia parameters.
+
+  ```svelte
+  <Motion
+    drag
+    dragTransition={{ bounceStiffness: 600, bounceDamping: 10 }}
+  />
+  ```
+</ResponseField>
+
+<ResponseField name="whileDrag" type="VariantLabels | TargetAndTransition">
+  Animation to apply while dragging.
+</ResponseField>
+
+### DragHandlers
+
+```typescript
+interface DragHandlers {
+  onDragStart?: (event: PointerEvent, info: PanInfo) => void;
+  onDrag?: (event: PointerEvent, info: PanInfo) => void;
+  onDragEnd?: (event: PointerEvent, info: PanInfo) => void;
+  onDirectionLock?: (axis: "x" | "y") => void;
+  onDragTransitionEnd?: () => void;
+  onMeasureDragConstraints?: (constraints: BoundingBox) => BoundingBox | void;
+}
+```
+
+### Example
+
+```svelte
+<script>
+  let position = $state({ x: 0, y: 0 });
+  
+  function handleDrag(event, info) {
+    position = info.point;
+  }
+</script>
+
+<Motion
+  drag
+  dragConstraints={{ left: -200, right: 200, top: -200, bottom: 200 }}
+  dragElastic={0.2}
+  whileDrag={{ scale: 1.1, cursor: "grabbing" }}
+  onDrag={handleDrag}
+>
+  Drag me!
+</Motion>
+
+<p>Position: {position.x}, {position.y}</p>
+```
+
+## Pan
+
+Lower-level pan gesture handlers.
+
+### PanProps
+
+```typescript
+interface PanProps {
+  onPanSessionStart?: (event: PointerEvent, info: PanInfo) => void;
+  onPanStart?: (event: PointerEvent, info: PanInfo) => void;
+  onPan?: (event: PointerEvent, info: PanInfo) => void;
+  onPanEnd?: (event: PointerEvent, info: PanInfo) => void;
+}
+```
+
+### PanInfo
+
+```typescript
+interface PanInfo {
+  point: { x: number; y: number };
+  delta: { x: number; y: number };
+  offset: { x: number; y: number };
+  velocity: { x: number; y: number };
+}
+```
+
+### Example
+
+```svelte
+<script>
+  let panInfo = $state({ x: 0, y: 0 });
+</script>
+
+<Motion
+  onPan={(event, info) => {
+    panInfo = info.offset;
+  }}
+>
+  Pan me!
+</Motion>
+```
+
+## InView
+
+Handle viewport visibility with Intersection Observer.
+
+### InViewProps
+
+```typescript
+interface InViewProps {
+  inViewOptions?: InViewOptions & { once?: boolean };
+  whileInView?: VariantLabels | TargetAndTransition;
+  onViewportEnter?: ViewportEventHandler;
+  onViewportLeave?: ViewportEventHandler;
+}
+
+interface InViewOptions {
+  root?: Element | Document;
+  margin?: MarginType;
+  amount?: "some" | "all" | number;
+}
+
+type ViewportEventHandler = (entry: IntersectionObserverEntry | null) => void;
+```
+
+<ResponseField name="inViewOptions" type="InViewOptions">
+  Intersection Observer configuration.
+  
+  - `root`: Viewport element (defaults to browser viewport)
+  - `margin`: Root margin (e.g., `"100px"`, `"50% 0px"`)
+  - `amount`: Threshold (`"some"`, `"all"`, or 0-1)
+  - `once`: Trigger only once
+</ResponseField>
+
+<ResponseField name="whileInView" type="VariantLabels | TargetAndTransition">
+  Animation to apply while element is in view.
+
+  ```svelte
+  <Motion
+    initial={{ opacity: 0, y: 50 }}
+    whileInView={{ opacity: 1, y: 0 }}
+    inViewOptions={{ once: true, amount: 0.5 }}
+  />
+  ```
+</ResponseField>
+
+<ResponseField name="onViewportEnter" type="(entry) => void">
+  Callback when element enters viewport.
+</ResponseField>
+
+<ResponseField name="onViewportLeave" type="(entry) => void">
+  Callback when element leaves viewport.
+</ResponseField>
+
+### Example
+
+```svelte
+<script>
+  let inView = $state(false);
+</script>
+
+<Motion
+  initial={{ opacity: 0, y: 50 }}
+  whileInView={{ opacity: 1, y: 0 }}
+  inViewOptions={{ 
+    once: true,
+    amount: 0.5,
+    margin: "100px" 
+  }}
+  onViewportEnter={() => inView = true}
+  onViewportLeave={() => inView = false}
+>
+  Scroll to reveal
+</Motion>
+```
+
+## Related
+
+- [MotionProps](/api/types/motion-props) - Core component props
+- [Motion Component](/api/motion) - Main component documentation
+- [useDragControls](/api/use-drag-controls) - Imperative drag controls

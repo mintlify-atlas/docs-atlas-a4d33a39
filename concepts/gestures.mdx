@@ -1,0 +1,479 @@
+---
+title: Gestures
+description: Add interactive animations with hover, press, drag, and viewport gestures
+icon: hand-pointer
+---
+
+## Overview
+
+Gestures enable interactive animations that respond to user input. Motion Svelte provides built-in support for hover, press, drag, focus, and viewport (scroll) gestures.
+
+```svelte
+<script>
+  import { motion } from 'motion-sv';
+</script>
+
+<motion.button
+  whileHover={{ scale: 1.1 }}
+  whilePress={{ scale: 0.95 }}
+>
+  Interactive Button
+</motion.button>
+```
+
+## Hover Gestures
+
+### whileHover
+
+Animate while the pointer is hovering over the component:
+
+```svelte
+<motion.div
+  whileHover={{
+    scale: 1.2,
+    rotate: 5,
+    transition: { duration: 0.3 }
+  }}
+>
+  Hover over me
+</motion.div>
+```
+
+### Hover Events
+
+Listen to hover events for custom behavior:
+
+```svelte
+<script>
+  import { motion } from 'motion-sv';
+  
+  function handleHoverStart(event, info) {
+    console.log('Hover started', info.point);
+  }
+  
+  function handleHoverEnd(event, info) {
+    console.log('Hover ended', info.point);
+  }
+</script>
+
+<motion.div
+  whileHover={{ opacity: 0.8 }}
+  onHoverStart={handleHoverStart}
+  onHoverEnd={handleHoverEnd}
+>
+  Hover events
+</motion.div>
+```
+
+## Press Gestures
+
+### whilePress
+
+Animate while the component is being pressed:
+
+```svelte
+<motion.button
+  whilePress={{
+    scale: 0.9,
+    backgroundColor: '#4f46e5'
+  }}
+>
+  Press me
+</motion.button>
+```
+
+### Press Events
+
+Handle press interactions with callbacks:
+
+```svelte
+<script>
+  function handlePressStart(event, info) {
+    console.log('Press started at', info.point);
+  }
+  
+  function handlePress(event, info) {
+    console.log('Press completed');
+  }
+  
+  function handlePressCancel(event, info) {
+    console.log('Press cancelled');
+  }
+</script>
+
+<motion.button
+  whilePress={{ scale: 0.95 }}
+  onPressStart={handlePressStart}
+  onPress={handlePress}
+  onPressCancel={handlePressCancel}
+>
+  Press with events
+</motion.button>
+```
+
+<Tip>
+Press gestures work on both mouse and touch devices, providing a unified interaction model.
+</Tip>
+
+## Drag Gestures
+
+### Basic Drag
+
+Enable dragging on any axis:
+
+```svelte
+<motion.div
+  drag
+  dragConstraints={{ left: -100, right: 100, top: -100, bottom: 100 }}
+>
+  Drag me anywhere
+</motion.div>
+```
+
+### Axis Locking
+
+Lock dragging to a specific axis:
+
+```svelte
+<motion.div drag="x">
+  Drag horizontally
+</motion.div>
+
+<motion.div drag="y">
+  Drag vertically
+</motion.div>
+```
+
+### Drag Constraints
+
+Constrain drag movement to a specific area:
+
+```svelte
+<script>
+  let constraintsRef = $state(null);
+</script>
+
+<div bind:this={constraintsRef} style="width: 400px; height: 400px; background: #f3f4f6;">
+  <motion.div
+    drag
+    dragConstraints={constraintsRef}
+    dragElastic={0.1}
+  >
+    Constrained to parent
+  </motion.div>
+</div>
+```
+
+### Drag Properties
+
+```svelte
+<motion.div
+  drag
+  dragConstraints={{ left: 0, right: 300 }}
+  dragElastic={0.2}
+  dragMomentum={true}
+  dragTransition={{ bounceStiffness: 600, bounceDamping: 20 }}
+  whileDrag={{ scale: 1.1, cursor: 'grabbing' }}
+>
+  Advanced drag configuration
+</motion.div>
+```
+
+**Drag Props:**
+
+- `drag` - Enable dragging (true, "x", or "y")
+- `dragConstraints` - Constrain drag area (object or ref)
+- `dragElastic` - Elasticity outside constraints (0-1)
+- `dragMomentum` - Enable momentum on release
+- `dragTransition` - Customize drag physics
+- `dragSnapToOrigin` - Snap back to origin on release
+- `whileDrag` - Animate while dragging
+
+### Drag Events
+
+Handle drag lifecycle events:
+
+```svelte
+<script>
+  function handleDragStart(event, info) {
+    console.log('Drag started', info.point);
+  }
+  
+  function handleDrag(event, info) {
+    console.log('Dragging', info.delta, info.offset);
+  }
+  
+  function handleDragEnd(event, info) {
+    console.log('Drag ended', info.velocity);
+  }
+</script>
+
+<motion.div
+  drag
+  onDragStart={handleDragStart}
+  onDrag={handleDrag}
+  onDragEnd={handleDragEnd}
+>
+  Drag with events
+</motion.div>
+```
+
+**Event Info Object:**
+
+```typescript
+interface PanInfo {
+  point: { x: number; y: number };    // Current point
+  delta: { x: number; y: number };    // Change since last event
+  offset: { x: number; y: number };   // Total offset from origin
+  velocity: { x: number; y: number }; // Current velocity
+}
+```
+
+### Drag Controls
+
+Control drag interactions programmatically:
+
+```svelte
+<script>
+  import { motion, useDragControls } from 'motion-sv';
+  
+  const dragControls = useDragControls();
+  
+  function startDrag(event) {
+    dragControls.start(event);
+  }
+</script>
+
+<div onpointerdown={startDrag} style="cursor: grab;">
+  Drag handle
+</div>
+
+<motion.div
+  drag
+  dragControls={dragControls}
+  dragListener={false}
+>
+  Draggable element
+</motion.div>
+```
+
+<Note>
+Set `dragListener={false}` when using drag controls to prevent the element itself from being draggable.
+</Note>
+
+### Direction Locking
+
+Automatic direction locking prevents diagonal dragging:
+
+```svelte
+<motion.div
+  drag
+  dragDirectionLock
+  dragConstraints={{ left: -200, right: 200, top: -200, bottom: 200 }}
+>
+  Locks to horizontal or vertical
+</motion.div>
+```
+
+## Focus Gestures
+
+### whileFocus
+
+Animate while the component has focus:
+
+```svelte
+<motion.input
+  whileFocus={{
+    scale: 1.05,
+    borderColor: '#4f46e5'
+  }}
+  type="text"
+  placeholder="Focus me"
+/>
+```
+
+### Focus Events
+
+```svelte
+<script>
+  function handleFocus(event) {
+    console.log('Input focused');
+  }
+  
+  function handleBlur(event) {
+    console.log('Input blurred');
+  }
+</script>
+
+<motion.input
+  whileFocus={{ scale: 1.05 }}
+  onFocusStart={handleFocus}
+  onFocusEnd={handleBlur}
+/>
+```
+
+## Viewport Gestures
+
+### whileInView
+
+Animate when the component enters the viewport:
+
+```svelte
+<motion.div
+  initial={{ opacity: 0, y: 50 }}
+  whileInView={{ opacity: 1, y: 0 }}
+  viewport={{ once: true, amount: 0.5 }}
+>
+  Animates on scroll into view
+</motion.div>
+```
+
+### Viewport Options
+
+```svelte
+<motion.div
+  whileInView={{ opacity: 1 }}
+  viewport={{
+    once: true,        // Only animate once
+    amount: 0.5,       // 50% visible to trigger
+    margin: "0px 0px -200px 0px",  // Adjust trigger area
+    root: containerRef // Custom scroll container
+  }}
+>
+  Advanced viewport detection
+</motion.div>
+```
+
+**Viewport Props:**
+
+- `once` - Only trigger animation once (default: false)
+- `amount` - Fraction of element visible (0-1 or "some"/"all")
+- `margin` - Expand/contract detection area (CSS margin format)
+- `root` - Custom scroll container element
+
+### Viewport Events
+
+```svelte
+<script>
+  function handleViewportEnter(entry) {
+    console.log('Entered viewport', entry.intersectionRatio);
+  }
+  
+  function handleViewportLeave(entry) {
+    console.log('Left viewport');
+  }
+</script>
+
+<motion.div
+  whileInView={{ scale: 1 }}
+  onViewportEnter={handleViewportEnter}
+  onViewportLeave={handleViewportLeave}
+>
+  Viewport with events
+</motion.div>
+```
+
+## Combining Gestures
+
+Multiple gestures can be combined on the same element:
+
+```svelte
+<motion.button
+  whileHover={{ scale: 1.05 }}
+  whilePress={{ scale: 0.95 }}
+  whileFocus={{ boxShadow: "0 0 0 3px rgba(66, 153, 225, 0.5)" }}
+  drag="x"
+  dragConstraints={{ left: 0, right: 100 }}
+>
+  Multi-gesture button
+</motion.button>
+```
+
+## Pan Gestures
+
+Low-level pan events for custom gesture handling:
+
+```svelte
+<script>
+  function handlePan(event, info) {
+    console.log('Panning', info.delta, info.offset);
+  }
+  
+  function handlePanStart(event, info) {
+    console.log('Pan started');
+  }
+  
+  function handlePanEnd(event, info) {
+    console.log('Pan ended');
+  }
+</script>
+
+<motion.div
+  onPan={handlePan}
+  onPanStart={handlePanStart}
+  onPanEnd={handlePanEnd}
+>
+  Custom pan handling
+</motion.div>
+```
+
+<Warning>
+Pan events don't automatically move the element. Use them to build custom gesture interactions.
+</Warning>
+
+## Global Configuration
+
+Set default gesture options globally:
+
+```svelte
+<script>
+  import { MotionConfig } from 'motion-sv';
+</script>
+
+<MotionConfig inViewOptions={{ once: true, amount: 0.3 }}>
+  <!-- All whileInView gestures inherit these options -->
+  <motion.div whileInView={{ opacity: 1 }}>Item 1</motion.div>
+  <motion.div whileInView={{ opacity: 1 }}>Item 2</motion.div>
+</MotionConfig>
+```
+
+## Best Practices
+
+<AccordionGroup>
+  <Accordion title="Use appropriate gesture types">
+    Choose the right gesture for the interaction: `whileHover` for desktop previews, `whilePress` for button feedback, `drag` for repositioning.
+  </Accordion>
+  
+  <Accordion title="Provide visual feedback">
+    Always give users visual feedback during interactions to make interfaces feel responsive.
+  </Accordion>
+  
+  <Accordion title="Consider accessibility">
+    Ensure gestures have keyboard equivalents and don't rely solely on hover for critical functionality.
+  </Accordion>
+  
+  <Accordion title="Test on touch devices">
+    Gestures behave differently on touch vs mouse. Test on multiple device types.
+  </Accordion>
+</AccordionGroup>
+
+<Tip>
+Use `whilePress` instead of CSS `:active` for more control and smoother animations.
+</Tip>
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Motion Component" icon="box" href="/concepts/motion-component">
+    Learn the basics of motion components
+  </Card>
+  <Card title="Animations" icon="play" href="/concepts/animations">
+    Configure animation transitions
+  </Card>
+  <Card title="Drag API" icon="code" href="/gestures/drag">
+    Full drag gesture API reference
+  </Card>
+  <Card title="Examples" icon="sparkles" href="/examples/gestures">
+    Interactive gesture examples
+  </Card>
+</CardGroup>
