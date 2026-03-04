@@ -1,0 +1,183 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "Motion Svelte",
+  "projectDescription": "A powerful animation library bringing Framer Motion's API to Svelte 5",
+  "theme": "palm",
+  "primaryColor": "#8B5CF6",
+  "lightColor": "#A78BFA",
+  "darkColor": "#7C3AED",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Getting Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/motion-component",
+              "concepts/animations",
+              "concepts/gestures",
+              "concepts/layout-animations"
+            ]
+          },
+          {
+            "group": "Components",
+            "pages": [
+              "components/motion",
+              "components/animate-presence",
+              "components/layout-group",
+              "components/motion-config",
+              "components/lazy-motion",
+              "components/reorder"
+            ]
+          },
+          {
+            "group": "Animation Hooks",
+            "pages": [
+              "hooks/use-animate",
+              "hooks/use-animation-controls",
+              "hooks/use-reduced-motion"
+            ]
+          },
+          {
+            "group": "Value Hooks",
+            "pages": [
+              "hooks/use-motion-value",
+              "hooks/use-transform",
+              "hooks/use-spring",
+              "hooks/use-scroll",
+              "hooks/use-velocity",
+              "hooks/use-computed",
+              "hooks/use-in-view"
+            ]
+          },
+          {
+            "group": "Gestures",
+            "pages": [
+              "gestures/drag",
+              "gestures/hover",
+              "gestures/tap",
+              "gestures/pan",
+              "gestures/focus"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/layout-animations",
+              "advanced/shared-layout-animations",
+              "advanced/animate-presence-limitations",
+              "advanced/performance"
+            ]
+          },
+          {
+            "group": "Examples",
+            "pages": [
+              "examples/basic-animations",
+              "examples/drag-and-drop",
+              "examples/scroll-animations",
+              "examples/list-animations",
+              "examples/tabs",
+              "examples/modals"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Components",
+            "pages": [
+              "api/motion",
+              "api/animate-presence",
+              "api/layout-group",
+              "api/motion-config",
+              "api/lazy-motion",
+              "api/reorder-group",
+              "api/reorder-item"
+            ]
+          },
+          {
+            "group": "Hooks",
+            "pages": [
+              "api/use-animate",
+              "api/use-animation-controls",
+              "api/use-motion-value",
+              "api/use-transform",
+              "api/use-spring",
+              "api/use-scroll",
+              "api/use-velocity",
+              "api/use-computed",
+              "api/use-combine-values",
+              "api/use-in-view",
+              "api/use-motion-template",
+              "api/use-motion-value-event",
+              "api/use-drag-controls"
+            ]
+          },
+          {
+            "group": "Types",
+            "pages": [
+              "api/types/motion-props",
+              "api/types/animation-options",
+              "api/types/gesture-handlers",
+              "api/types/transition"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Declarative animations with motion component",
+    "Gesture recognition (drag, hover, tap, pan)",
+    "Layout animations with automatic FLIP technique",
+    "Scroll-based animations",
+    "Enter/exit animations with AnimatePresence",
+    "Motion values for fine-grained control",
+    "Spring physics and easing curves",
+    "SVG path morphing support",
+    "Reorderable lists with drag support"
+  ],
+  "publicApiSurface": [
+    "motion",
+    "m",
+    "createLayoutMotion",
+    "AnimatePresence",
+    "LayoutGroup",
+    "MotionConfig",
+    "LazyMotion",
+    "ReorderGroup",
+    "ReorderItem",
+    "useAnimate",
+    "useAnimationControls",
+    "useMotionValue",
+    "useTransform",
+    "useSpring",
+    "useScroll",
+    "useVelocity",
+    "useComputed",
+    "useCombineMotionValues",
+    "useInView",
+    "useMotionTemplate",
+    "useMotionValueEvent",
+    "useDragControls",
+    "useReducedMotion",
+    "animate",
+    "stagger",
+    "inView",
+    "scroll",
+    "transform",
+    "domAnimation",
+    "domMax"
+  ]
+}
